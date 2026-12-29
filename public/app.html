@@ -13,8 +13,33 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+  <div id="studentGate" class="gate">
+    <div class="gate-card">
+      <div class="gate-brand">
+        <div class="brand-mark">KA</div>
+        <div>
+          <div class="brand-name">Kotak Aspirasi</div>
+          <div class="brand-sub">Universitas Komputama</div>
+        </div>
+      </div>
+      <h1 class="gate-title">Masuk Mahasiswa</h1>
+      <p class="gate-sub">Gunakan NIM dan nama lengkap sesuai data kampus. Sesi login berlaku 60 menit dan identitasmu tidak ditampilkan di publik.</p>
+      <div class="field">
+        <label for="gNim">NIM</label>
+        <input id="gNim" placeholder="Contoh: 235720001" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="gNama">Nama Lengkap</label>
+        <input id="gNama" placeholder="Sesuai data kampus" autocomplete="name">
+      </div>
+      <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
+      <div id="gateErr" class="err hidden"></div>
+      <a class="gate-back" href="/">&larr; Kembali ke halaman utama</a>
+    </div>
+  </div>
+
   <div class="backdrop" id="backdrop" onclick="toggleNav(false)"></div>
-  <div class="app">
+  <div class="app hidden" id="appShell">
     <aside class="sidebar">
       <div class="sb-head">
         <div class="brand-mark">KA</div>
@@ -83,7 +108,6 @@
       </header>
 
       <main class="content">
-        <!-- IKHTISAR -->
         <section id="view-dash" class="view active">
           <div class="section-head">
             <div>
@@ -141,7 +165,6 @@
           </div>
         </section>
 
-        <!-- ALIRAN ASPIRASI -->
         <section id="view-feed" class="view">
           <div class="section-head">
             <div>
@@ -187,7 +210,6 @@
           <div id="feedBox"></div>
         </section>
 
-        <!-- KIRIM ASPIRASI -->
         <section id="view-send" class="view">
           <div class="section-head">
             <div>
@@ -209,7 +231,7 @@
                 <input id="lNama" placeholder="Sesuai data kampus" autocomplete="name">
               </div>
             </div>
-            <button class="btn" onclick="doLogin()">Masuk</button>
+            <button class="btn" onclick="doLoginGate()">Masuk</button>
             <div id="loginErr" class="err hidden"></div>
           </div>
 
@@ -269,7 +291,6 @@
           </div>
         </section>
 
-        <!-- LACAK TIKET -->
         <section id="view-track" class="view">
           <div class="section-head">
             <div>
@@ -287,7 +308,6 @@
           <div id="trackOut" style="margin-top:14px"></div>
         </section>
 
-        <!-- DENAH KAMPUS -->
         <section id="view-map" class="view">
           <div class="section-head">
             <div>
@@ -323,7 +343,6 @@
           </div>
         </section>
 
-        <!-- PANDUAN BIRO -->
         <section id="view-sop" class="view">
           <div class="section-head">
             <div>
@@ -334,7 +353,6 @@
           <div class="sop-grid" id="sopGrid"></div>
         </section>
 
-        <!-- BAGIKAN -->
         <section id="view-share" class="view">
           <div class="section-head">
             <div>
