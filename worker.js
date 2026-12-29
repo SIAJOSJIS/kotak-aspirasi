@@ -110,7 +110,7 @@ export default {
         const secret = env.SESSION_SECRET || "komputama-secret";
         const nimHash = await hashNim(mhs.nim, secret);
         const token = crypto.randomUUID();
-        const expiresAt = Date.now() + 60 * 60 * 1000;
+        const expiresAt = Date.now() + 10 * 60 * 1000;
 
         await env.DB.prepare(
           "INSERT INTO mahasiswa_session (token, nim_hash, nim, expires_at) VALUES (?, ?, ?, ?)"
@@ -234,7 +234,6 @@ export default {
             byId[b.aspirasi_id].push(b);
           });
 
-          // Ambil nama mahasiswa hanya jika admin
           let namaByNim = {};
           if (adm) {
             const nims = [...new Set(list.map((x) => x.pelapor_nim).filter(Boolean))];
@@ -298,7 +297,7 @@ export default {
         return json({ ok: true, id });
       }
 
-      // ===== LACAK TIKET (TETAP ANONIM) =====
+      // ===== LACAK TIKET =====
       const trackMatch = path.match(/^\/api\/track\/([^/]+)$/);
       if (trackMatch && method === "GET") {
         const code = decodeURIComponent(trackMatch[1]).trim().toUpperCase();
