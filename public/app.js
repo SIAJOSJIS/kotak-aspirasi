@@ -1,72 +1,19 @@
 const API = "/api";
 const LOKASI_K1 = [
-  "R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. Teori 3 / PODCAST", "R. Teori 4 (3 SIA)",
-  "R. LAB 1", "R. DOSEN (Utara)", "R. FAKULTAS S&T", "R. Teori 5 (5 TIA)",
-  "R. LEMBAGA", "R. ADMINISTRASI", "R. FAKULTAS A.I & P.S", "R. DOSEN (Tengah)",
-  "R. LAB 2", "R. RAPAT", "R. WAREK", "R. REKTOR",
-  "TOILET / WC (Utara)", "PARKIR", "AULA", "R. UKM & BEM", "SERVER",
-  "TOILET / WC (Timur)", "MUSHOLA", "KOPERASI", "GUDANG KOPERASI",
-  "TOILET / WC (Selatan)", "R. DOSEN (Selatan)", "PERPUSTAKAAN", "R. YAYASAN",
-  "R. KPI", "R. MTK", "R. PAI", "R. Teori 6", "R. Teori 8 (5 SI A)",
-  "R. BD", "LAB 3", "PONDOK PUTRI"
-];
-
-const FLOOR_LAYOUT = [
-  { type: "title" },
-  { label: "MASUK", cls: "vertical", static: true },
-  { label: "R. Teori 1 (1 TIA)" },
-  { label: "R. Teori 2 (1 TEKIN)" },
-  { label: "TANGGA", cls: "vertical", static: true },
-  { label: "R. Teori 3 / PODCAST" },
-  { label: "R. Teori 4 (3 SIA)" },
-  { label: "", static: true },
-  { label: "", static: true, empty: true },
-  { label: "R. LAB 1" },
-  { label: "R. DOSEN (Utara)" },
-  { label: "", empty: true },
-  { label: "R. FAKULTAS S&T" },
-  { label: "R. Teori 5 (5 TIA)" },
-  { label: "R. LEMBAGA" },
-  { label: "R. ADMINISTRASI" },
-  { label: "R. FAKULTAS A.I & P.S" },
-  { label: "R. DOSEN (Tengah)" },
-  { label: "R. LAB 2" },
-  { label: "R. RAPAT" },
-  { label: "R. WAREK" },
-  { label: "R. REKTOR" },
-  { label: "TOILET / WC (Utara)", cls: "span-2" },
-  { label: "", empty: true },
-  { label: "PARKIR", cls: "span-4" },
-  { label: "AULA", cls: "span-2" },
-  { label: "R. UKM & BEM" },
-  { label: "SERVER" },
-  { label: "TOILET / WC (Timur)" },
-  { label: "", empty: true },
-  { label: "MUSHOLA", cls: "span-4" },
-  { label: "TOILET / WC (Selatan)", cls: "span-2" },
-  { label: "KOPERASI", cls: "span-2" },
-  { label: "GUDANG KOPERASI" },
-  { label: "R. DOSEN (Selatan)", cls: "span-2" },
-  { label: "PERPUSTAKAAN", cls: "span-2" },
-  { label: "R. YAYASAN", cls: "span-4" },
-  { label: "R. KPI" },
-  { label: "R. MTK" },
-  { label: "R. PAI" },
-  { label: "R. Teori 6" },
-  { label: "R. Teori 8 (5 SI A)" },
-  { label: "R. BD" },
-  { label: "LAB 3" },
-  { label: "PONDOK PUTRI", cls: "span-4" }
-];
-
-const BUROS = [
-  { nama: "Biro Sarana & Prasarana (Sarpras)", cat: "Fasilitas", kontak: "sarpras@komputama.ac.id", jam: "Senin–Jumat 08.00–16.00", layanan: ["Gangguan listrik/air/kebocoran (Darurat)", "Perbaikan AC, proyektor, perabot kelas", "Perawatan ruangan & area kampus"] },
-  { nama: "Biro Administrasi Akademik (BAA)", cat: "Akademik", kontak: "baa@komputama.ac.id", jam: "Senin–Jumat 08.00–15.30", layanan: ["KRS/KHS dan nilai", "Jadwal & ruang kuliah", "Surat keterangan aktif kuliah"] },
-  { nama: "Biro Kemahasiswaan", cat: "Layanan Mahasiswa", kontak: "kemahasiswaan@komputama.ac.id", jam: "Senin–Jumat 08.00–16.00", layanan: ["Beasiswa & keringanan", "Izin kegiatan UKM/BEM", "Peminjaman aula/fasilitas"] },
-  { nama: "Laboratorium & Pusat TI", cat: "Fasilitas", kontak: "pusatti@komputama.ac.id", jam: "Senin–Sabtu 08.00–17.00", layanan: ["Wi-Fi & jaringan kampus", "Akun portal / e-learning", "Peminjaman LAB 1–3 & perangkat"] },
-  { nama: "Biro Keuangan", cat: "Layanan Mahasiswa", kontak: "keuangan@komputama.ac.id", jam: "Senin–Jumat 08.30–15.00", layanan: ["Verifikasi pembayaran UKT", "Permohonan cicilan/keringanan", "Koreksi tagihan"] },
-  { nama: "Satuan Keamanan & Parkir", cat: "Parkir Kampus", kontak: "keamanan@komputama.ac.id", jam: "Setiap hari", layanan: ["Penataan parkir & gerbang", "Kehilangan/keamanan kendaraan", "Palang & akses masuk"] },
-  { nama: "Pengelola Kantin & Koperasi", cat: "Kantin", kontak: "kantin@komputama.ac.id", jam: "Senin–Sabtu 07.00–17.00", layanan: ["Kebersihan & fasilitas kantin", "Harga dan ketersediaan menu", "Koperasi mahasiswa"] }
+  "R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. Teori 3 PODCAST", "R. Teori 4 (3 SIA)",
+  "R. Teori 5 (5 TIA)", "R. Teori 6", "R. Teori 8 (5 SI A)",
+  "R. LAB 1", "R. LAB 2", "LAB 3",
+  "R. DOSEN (Tengah)", "R. DOSEN (Timur)", "R. DOSEN (Selatan)",
+  "R. LEMBAGA", "R. ADMINISTRASI", "R. RAPAT",
+  "R. FAKULTAS S&T", "R. FAKULTAS A.I & P.S",
+  "R. WAREK", "R. REKTOR",
+  "TOILET / WC (Utara)", "TOILET / WC (Timur)", "TOILET / WC (Barat)", "TOILET / WC (Selatan)",
+  "PARKIR", "AULA", "MUSHOLA",
+  "R. UKM & BEM", "SERVER", "R. SARPRAS",
+  "KOPERASI", "GUDANG KOPERASI",
+  "PERPUSTAKAAN", "R. YAYASAN",
+  "R. KPI", "R. MTK", "R. PAI",
+  "R. BD", "PONDOK PUTRI"
 ];
 
 const SESSION_KEY = "ka_mhs_token";
@@ -486,23 +433,117 @@ function roomHeatClass(count) {
   return "heat-1";
 }
 
+function roomHTML(name, floorCls, extraCls, lokasiMap, staticRoom) {
+  const cnt = (!staticRoom && lokasiMap[name]) ? lokasiMap[name] : 0;
+  const cls = `room ${floorCls || ""} ${extraCls || ""} ${staticRoom ? "static" : roomHeatClass(cnt)}`;
+  if (staticRoom) {
+    return `<div class="${cls}"><span>${escapeHtml(name)}</span></div>`;
+  }
+  return `<button type="button" class="${cls}" onclick="filterByRoom('${escapeHtml(name)}')">
+    <span>${escapeHtml(name)}</span>
+    ${cnt ? `<span class="cnt">${cnt} aktif</span>` : ""}
+  </button>`;
+}
+
 function renderMap() {
   const grid = el("floorGrid");
   if (!grid) return;
-  const lokasiMap = (statsCache && statsCache.lokasiKampus1) || {};
-  const items = FLOOR_LAYOUT.map(item => {
-    if (item.type === "title") {
-      return `<div class="map-title-row"><span>Denah Kampus 1 — Universitas Komputama</span><span style="font-size:11px;color:var(--muted);font-weight:500">Sumber: Denah Ruang Kampus 1</span></div>`;
-    }
-    if (item.empty) return `<div></div>`;
-    if (item.static) return `<div class="room static ${item.cls || ""}">${escapeHtml(item.label)}</div>`;
-    const cnt = lokasiMap[item.label] || 0;
-    return `<button type="button" class="room ${roomHeatClass(cnt)} ${item.cls || ""}" onclick="filterByRoom('${escapeHtml(item.label)}')">
-      <span>${escapeHtml(item.label)}</span>
-      ${cnt ? `<span class="cnt">${cnt} aktif</span>` : ""}
-    </button>`;
-  }).join("");
-  grid.innerHTML = items;
+  const L = (statsCache && statsCache.lokasiKampus1) || {};
+
+  grid.innerHTML = `
+    <div class="map-title-row">
+      <span>Denah Lokasi Ruang Kelas — Universitas Komputama (Kampus 1)</span>
+      <span style="font-size:11px;color:var(--muted);font-weight:500">Semester Ganjil 2026/2027</span>
+    </div>
+
+    <!-- BLOK UTAMA (4 baris ruang kelas + tangga) -->
+    <div class="plan-section plan-top-grid">
+      ${roomHTML("MASUK", "fl-pub", "vertical", L, true)}
+      <div class="plan-stack" style="grid-column: span 2; gap:6px">
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. Teori 1 (1 TIA)", "fl-4", "", L)}
+          ${roomHTML("R. Teori 2 (1 TEKIN)", "fl-4", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. LAB 1", "fl-3", "", L)}
+          ${roomHTML("R. DOSEN (Tengah)", "fl-3", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. LEMBAGA", "fl-2", "", L)}
+          ${roomHTML("R. ADMINISTRASI", "fl-2", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. LAB 2", "fl-1", "", L)}
+          ${roomHTML("R. RAPAT", "fl-1", "", L)}
+        </div>
+      </div>
+      ${roomHTML("TANGGA", "fl-pub", "vertical", L, true)}
+      <div class="plan-stack" style="grid-column: span 2; gap:6px">
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. Teori 3 PODCAST", "fl-4", "", L)}
+          ${roomHTML("R. Teori 4 (3 SIA)", "fl-4", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. FAKULTAS S&T", "fl-3", "", L)}
+          ${roomHTML("R. Teori 5 (5 TIA)", "fl-3", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. FAKULTAS A.I & P.S", "fl-2", "", L)}
+          ${roomHTML("R. DOSEN (Timur)", "fl-2", "", L)}
+        </div>
+        <div class="plan-row" style="grid-template-columns:1fr 1fr">
+          ${roomHTML("R. WAREK", "fl-1", "", L)}
+          ${roomHTML("R. REKTOR", "fl-1", "", L)}
+        </div>
+      </div>
+      <div style="grid-column: span 4"></div>
+      <div style="grid-column: span 6"></div>
+      ${roomHTML("TOILET / WC (Utara)", "fl-wc", "", L)}
+    </div>
+
+    <!-- BLOK TENGAH (Parkir, Aula, Mushola, UKM, Server, Koperasi) -->
+    <div class="plan-section plan-mid-grid">
+      <div class="plan-stack">
+        ${roomHTML("PARKIR", "fl-pub", "", L)}
+        ${roomHTML("MUSHOLA", "fl-pub", "", L)}
+      </div>
+      <div class="plan-stack">
+        ${roomHTML("AULA", "fl-pub", "", L)}
+      </div>
+      <div class="plan-stack">
+        ${roomHTML("R. UKM & BEM", "fl-1", "", L)}
+        ${roomHTML("SERVER", "fl-1", "", L)}
+        ${roomHTML("TOILET / WC (Timur)", "fl-wc", "", L)}
+        ${roomHTML("R. SARPRAS", "fl-1", "", L)}
+        ${roomHTML("KOPERASI", "fl-1", "", L)}
+        ${roomHTML("GUDANG KOPERASI", "fl-1", "", L)}
+        ${roomHTML("TOILET / WC (Barat)", "fl-wc", "", L)}
+      </div>
+    </div>
+
+    <!-- BLOK BAWAH (Perpustakaan, Lab 3, BD, KPI/MTK/PAI, Yayasan, Teori 6, Teori 8, Pondok Putri) -->
+    <div class="plan-section plan-bottom-grid">
+      <div class="plan-stack">
+        ${roomHTML("R. DOSEN (Selatan)", "fl-3", "", L)}
+        ${roomHTML("R. BD", "fl-3", "", L)}
+      </div>
+      <div class="plan-stack">
+        ${roomHTML("PERPUSTAKAAN", "fl-2", "", L)}
+        ${roomHTML("LAB 3", "fl-2", "", L)}
+      </div>
+      <div class="plan-stack">
+        ${roomHTML("R. KPI", "fl-3", "", L)}
+        ${roomHTML("R. MTK", "fl-3", "", L)}
+        ${roomHTML("R. PAI", "fl-3", "", L)}
+      </div>
+      <div class="plan-stack">
+        ${roomHTML("R. YAYASAN", "fl-1", "", L)}
+        ${roomHTML("R. Teori 6", "fl-4", "", L)}
+        ${roomHTML("R. Teori 8 (5 SI A)", "fl-2", "", L)}
+        ${roomHTML("PONDOK PUTRI", "fl-1", "", L)}
+      </div>
+    </div>
+  `;
 }
 
 function switchMap(num) {
@@ -526,19 +567,6 @@ function filterByRoom(room) {
   loadFeed();
 }
 
-function renderSop() {
-  el("sopGrid").innerHTML = BUROS.map(b => `
-    <div class="card sop-card">
-      <h3>${escapeHtml(b.nama)}</h3>
-      <p>${escapeHtml(b.cat)}</p>
-      <div class="sop-meta">${escapeHtml(b.jam)} · ${escapeHtml(b.kontak)}</div>
-      <ul class="sop-list">
-        ${b.layanan.map(x => `<li>${escapeHtml(x)}</li>`).join("")}
-      </ul>
-    </div>
-  `).join("");
-}
-
 let shareInit = false;
 function initShare() {
   const origin = location.origin;
@@ -559,5 +587,4 @@ function copyShareLink() {
 }
 
 initLokasiOptions();
-renderSop();
 verifySessionOnLoad();
