@@ -11,16 +11,52 @@ async function hashNim(nim, secret) {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function verifyPassword(password, stored) {
+  const [saltHex, hashHex] = String(stored || "").split(":");
+  if (!saltHex || !hashHex) return false;
+  const salt = Uint8Array.from(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+    key,
+    256
+  );
+  const got = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (got.length !== hashHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ hashHex.charCodeAt(i);
+  return diff === 0;
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }
 
-async function getSession(request, env) {
+function makeTicketId(kampus) {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `KA-${kampus}-${hex.slice(0, 4)}${hex.slice(4, 8)}`;
+}
+
+function bearerToken(request) {
   const auth = request.headers.get("Authorization") || "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
+  return auth.replace(/^Bearer\s+/i, "").trim();
+}
+
+async function getStudentSession(request, env) {
+  const token = bearerToken(request);
   if (!token) return null;
   const row = await env.DB.prepare(
     "SELECT token, nim_hash, expires_at FROM mahasiswa_session WHERE token = ?"
@@ -29,16 +65,26 @@ async function getSession(request, env) {
   return row;
 }
 
+async function getAdminSession(request, env) {
+  const token = bearerToken(request);
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    "SELECT s.token, s.email, s.expires_at, a.nama FROM admin_session s JOIN admin a ON a.email = s.email WHERE s.token = ?"
+  ).bind(token).first();
+  if (!row || row.expires_at < Date.now()) return null;
+  return row;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method;
 
     try {
-      // POST /api/login
+      // ===== AUTH MAHASISWA =====
       if (path === "/api/login" && method === "POST") {
-        const body = await request.json();
+        const body = await request.json().catch(() => ({}));
         const nim = String(body.nim || "").trim();
         const nama = String(body.nama || "").trim();
         if (!nim || !nama) return json({ error: "NIM dan nama wajib diisi." }, 400);
@@ -47,98 +93,301 @@ export default {
           "SELECT nim, nama FROM mahasiswa WHERE nim = ?"
         ).bind(nim).first();
 
-        if (!mhs || mhs.nama.trim().toLowerCase() !== nama.toLowerCase()) {
-          return json({ error: "NIM atau nama tidak cocok." }, 401);
+        const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").trim();
+        if (!mhs || norm(mhs.nama) !== norm(nama)) {
+          return json({ error: "NIM atau nama tidak cocok dengan data kampus." }, 401);
         }
 
-        const secret = env.SESSION_SECRET || "default-secret";
+        const secret = env.SESSION_SECRET || "komputama-secret";
         const nimHash = await hashNim(nim, secret);
         const token = crypto.randomUUID();
-        const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+        const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
 
         await env.DB.prepare(
           "INSERT INTO mahasiswa_session (token, nim_hash, expires_at) VALUES (?, ?, ?)"
         ).bind(token, nimHash, expiresAt).run();
 
-        return json({ token, nama: mhs.nama });
+        return json({ token, nama: mhs.nama, nim });
       }
 
-      // GET /api/aspirasi?kampus=A
+      if (path === "/api/me" && method === "GET") {
+        const sess = await getStudentSession(request, env);
+        return json({ loggedIn: !!sess });
+      }
+
+      // ===== STATISTIK PUBLIK (IKHTISAR & DENAH) =====
+      if (path === "/api/stats" && method === "GET") {
+        const kampusFilter = url.searchParams.get("kampus") || "";
+        let where = "";
+        const params = [];
+        if (["1", "2", "3"].includes(kampusFilter)) {
+          where = " WHERE kampus = ?";
+          params.push(kampusFilter);
+        }
+
+        const totalRow = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM aspirasi" + where
+        ).bind(...params).first();
+
+        const byStatus = await env.DB.prepare(
+          "SELECT status, COUNT(*) AS c FROM aspirasi" + where + " GROUP BY status"
+        ).bind(...params).all();
+
+        const byKampus = await env.DB.prepare(
+          "SELECT kampus, status, COUNT(*) AS c FROM aspirasi GROUP BY kampus, status"
+        ).all();
+
+        const byLokasi = await env.DB.prepare(
+          "SELECT lokasi, COUNT(*) AS c FROM aspirasi WHERE kampus = '1' AND status != 'Selesai' AND lokasi != '' GROUP BY lokasi"
+        ).all();
+
+        const statusMap = { Baru: 0, Dibaca: 0, Dibalas: 0, Selesai: 0 };
+        (byStatus.results || []).forEach((r) => { statusMap[r.status] = r.c; });
+
+        const kampusMap = {};
+        (byKampus.results || []).forEach((r) => {
+          if (!kampusMap[r.kampus]) kampusMap[r.kampus] = { total: 0, Baru: 0, Dibaca: 0, Dibalas: 0, Selesai: 0, open: 0 };
+          kampusMap[r.kampus].total += r.c;
+          kampusMap[r.kampus][r.status] = r.c;
+          if (r.status !== "Selesai") kampusMap[r.kampus].open += r.c;
+        });
+
+        const lokasiMap = {};
+        (byLokasi.results || []).forEach((r) => { lokasiMap[r.lokasi] = r.c; });
+
+        return json({
+          total: totalRow ? totalRow.total : 0,
+          status: statusMap,
+          open: statusMap.Baru + statusMap.Dibaca,
+          byKampus: kampusMap,
+          lokasiKampus1: lokasiMap,
+        });
+      }
+
+      // ===== LIST ASPIRASI (PUBLIK) =====
       if (path === "/api/aspirasi" && method === "GET") {
         const kampus = url.searchParams.get("kampus") || "";
-        let query = `
-          SELECT a.id, a.kampus, a.judul, a.isi, a.kategori, a.status, a.created_at,
-            (SELECT COUNT(*) FROM dukungan d WHERE d.aspirasi_id = a.id) AS dukungan
-          FROM aspirasi a
-        `;
-        let stmt;
-        if (kampus && ["A", "B", "C"].includes(kampus)) {
-          query += " WHERE a.kampus = ? ORDER BY a.created_at DESC LIMIT 100";
-          stmt = env.DB.prepare(query).bind(kampus);
-        } else {
-          query += " ORDER BY a.created_at DESC LIMIT 100";
-          stmt = env.DB.prepare(query);
+        const status = url.searchParams.get("status") || "";
+        const kategori = url.searchParams.get("kategori") || "";
+        const urgensi = url.searchParams.get("urgensi") || "";
+        const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+
+        const conds = [];
+        const params = [];
+
+        if (["1", "2", "3"].includes(kampus)) { conds.push("a.kampus = ?"); params.push(kampus); }
+        if (status === "BelumDibalas") {
+          conds.push("a.status IN ('Baru','Dibaca')");
+        } else if (["Baru", "Dibaca", "Dibalas", "Selesai"].includes(status)) {
+          conds.push("a.status = ?"); params.push(status);
         }
-        const { results } = await stmt.all();
-        return json({ aspirasi: results || [] });
+        if (kategori) { conds.push("a.kategori = ?"); params.push(kategori); }
+        if (["Rendah", "Sedang", "Darurat"].includes(urgensi)) { conds.push("a.urgensi = ?"); params.push(urgensi); }
+        if (q) {
+          conds.push("(lower(a.judul) LIKE ? OR lower(a.isi) LIKE ? OR lower(a.lokasi) LIKE ?)");
+          const like = `%${q}%`;
+          params.push(like, like, like);
+        }
+
+        const where = conds.length ? " WHERE " + conds.join(" AND ") : "";
+        const order = url.searchParams.get("sort") === "darurat"
+          ? " ORDER BY CASE a.urgensi WHEN 'Darurat' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END, a.created_at DESC LIMIT 150"
+          : " ORDER BY a.created_at DESC LIMIT 150";
+
+        const { results } = await env.DB.prepare(
+          `SELECT a.id, a.kampus, a.lokasi, a.judul, a.isi, a.kategori, a.urgensi, a.status, a.created_at, a.updated_at,
+            (SELECT COUNT(*) FROM dukungan d WHERE d.aspirasi_id = a.id) AS dukungan
+           FROM aspirasi a${where}${order}`
+        ).bind(...params).all();
+
+        const list = results || [];
+        if (list.length) {
+          const ids = list.map((x) => x.id);
+          const placeholders = ids.map(() => "?").join(",");
+          const { results: bals } = await env.DB.prepare(
+            `SELECT id, aspirasi_id, isi, penulis, created_at FROM balasan WHERE aspirasi_id IN (${placeholders}) ORDER BY created_at ASC`
+          ).bind(...ids).all();
+          const byId = {};
+          (bals || []).forEach((b) => {
+            if (!byId[b.aspirasi_id]) byId[b.aspirasi_id] = [];
+            byId[b.aspirasi_id].push(b);
+          });
+          list.forEach((a) => { a.balasan = byId[a.id] || []; });
+        }
+
+        return json({ aspirasi: list });
       }
 
-      // POST /api/aspirasi
+      // ===== KIRIM ASPIRASI =====
       if (path === "/api/aspirasi" && method === "POST") {
-        const session = await getSession(request, env);
-        if (!session) return json({ error: "Silakan login dulu." }, 401);
+        const sess = await getStudentSession(request, env);
+        if (!sess) return json({ error: "Silakan masuk sebagai mahasiswa terlebih dahulu." }, 401);
 
-        const body = await request.json();
-        const kampus = String(body.kampus || "").toUpperCase();
+        const body = await request.json().catch(() => ({}));
+        const kampus = String(body.kampus || "").trim();
+        const lokasi = String(body.lokasi || "").trim();
         const kategori = String(body.kategori || "").trim();
+        const urgensi = String(body.urgensi || "Sedang").trim();
         const judul = String(body.judul || "").trim();
         const isi = String(body.isi || "").trim();
 
-        if (!["A", "B", "C"].includes(kampus)) return json({ error: "Pilih kampus A/B/C." }, 400);
-        if (judul.length < 5) return json({ error: "Judul minimal 5 karakter." }, 400);
-        if (isi.length < 10) return json({ error: "Isi minimal 10 karakter." }, 400);
+        if (!["1", "2", "3"].includes(kampus)) return json({ error: "Pilih Kampus 1, 2, atau 3." }, 400);
+        if (kampus === "1" && !lokasi) return json({ error: "Pilih lokasi ruangan untuk Kampus 1." }, 400);
         if (!kategori) return json({ error: "Pilih kategori." }, 400);
+        if (!["Rendah", "Sedang", "Darurat"].includes(urgensi)) return json({ error: "Urgensi tidak valid." }, 400);
+        if (judul.length < 5 || judul.length > 120) return json({ error: "Judul harus 5–120 karakter." }, 400);
+        if (isi.length < 10 || isi.length > 1000) return json({ error: "Isi harus 10–1000 karakter." }, 400);
 
         const since = Date.now() - 24 * 60 * 60 * 1000;
         const countRow = await env.DB.prepare(
           "SELECT COUNT(*) AS c FROM aspirasi WHERE nim_hash = ? AND created_at > ?"
-        ).bind(session.nim_hash, since).first();
+        ).bind(sess.nim_hash, since).first();
         if (countRow && countRow.c >= 5) {
-          return json({ error: "Maksimal 5 aspirasi per hari." }, 429);
+          return json({ error: "Batas maksimal 5 aspirasi per hari tercapai." }, 429);
         }
 
-        const id = crypto.randomUUID();
+        const id = makeTicketId(kampus);
+        const now = Date.now();
         await env.DB.prepare(
-          "INSERT INTO aspirasi (id, kampus, judul, isi, kategori, status, nim_hash, created_at) VALUES (?, ?, ?, ?, ?, 'Baru', ?, ?)"
-        ).bind(id, kampus, judul, isi, kategori, session.nim_hash, Date.now()).run();
+          `INSERT INTO aspirasi (id, kampus, lokasi, judul, isi, kategori, urgensi, status, nim_hash, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, ?)`
+        ).bind(id, kampus, lokasi, judul, isi, kategori, urgensi, sess.nim_hash, now, now).run();
 
         return json({ ok: true, id });
       }
 
-      // POST /api/aspirasi/:id/dukungan
+      // ===== LACAK TIKET =====
+      const trackMatch = path.match(/^\/api\/track\/([^/]+)$/);
+      if (trackMatch && method === "GET") {
+        const code = decodeURIComponent(trackMatch[1]).trim().toUpperCase();
+        const row = await env.DB.prepare(
+          `SELECT id, kampus, lokasi, judul, isi, kategori, urgensi, status, created_at, updated_at,
+            (SELECT COUNT(*) FROM dukungan d WHERE d.aspirasi_id = aspirasi.id) AS dukungan
+           FROM aspirasi WHERE upper(id) = ?`
+        ).bind(code).first();
+        if (!row) return json({ error: "Kode tiket tidak ditemukan." }, 404);
+        const { results: balasan } = await env.DB.prepare(
+          "SELECT id, isi, penulis, created_at FROM balasan WHERE aspirasi_id = ? ORDER BY created_at ASC"
+        ).bind(row.id).all();
+        row.balasan = balasan || [];
+        return json({ aspirasi: row });
+      }
+
+      // ===== DUKUNGAN "SAYA JUGA MENGALAMI" =====
       const dukungMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/dukungan$/);
       if (dukungMatch && method === "POST") {
-        const session = await getSession(request, env);
-        if (!session) return json({ error: "Silakan login dulu." }, 401);
+        const sess = await getStudentSession(request, env);
+        if (!sess) return json({ error: "Masuk dulu untuk ikut mendukung." }, 401);
         const aspirasiId = dukungMatch[1];
+
+        const exists = await env.DB.prepare("SELECT id FROM aspirasi WHERE id = ?").bind(aspirasiId).first();
+        if (!exists) return json({ error: "Aspirasi tidak ditemukan." }, 404);
+
         await env.DB.prepare(
           "INSERT OR IGNORE INTO dukungan (aspirasi_id, device_hash, created_at) VALUES (?, ?, ?)"
-        ).bind(aspirasiId, session.nim_hash, Date.now()).run();
+        ).bind(aspirasiId, sess.nim_hash, Date.now()).run();
+
         const row = await env.DB.prepare(
           "SELECT COUNT(*) AS c FROM dukungan WHERE aspirasi_id = ?"
         ).bind(aspirasiId).first();
         return json({ ok: true, dukungan: row ? row.c : 0 });
       }
 
-      // GET /api/me
-      if (path === "/api/me" && method === "GET") {
-        const session = await getSession(request, env);
-        return json({ loggedIn: !!session });
+      // ===== ADMIN LOGIN =====
+      if (path === "/api/admin/login" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const email = String(body.email || "").trim();
+        const password = String(body.password || "");
+        if (!email || !password) return json({ error: "Email dan kata sandi wajib diisi." }, 400);
+
+        const admin = await env.DB.prepare(
+          "SELECT email, nama, password_hash FROM admin WHERE lower(email) = lower(?)"
+        ).bind(email).first();
+
+        if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+          return json({ error: "Email atau kata sandi admin salah." }, 401);
+        }
+
+        const token = crypto.randomUUID();
+        const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+        await env.DB.prepare(
+          "INSERT INTO admin_session (token, email, expires_at) VALUES (?, ?, ?)"
+        ).bind(token, admin.email, expiresAt).run();
+
+        return json({ token, email: admin.email, nama: admin.nama });
+      }
+
+      if (path === "/api/admin/me" && method === "GET") {
+        const adm = await getAdminSession(request, env);
+        if (!adm) return json({ error: "Sesi admin tidak valid." }, 401);
+        return json({ email: adm.email, nama: adm.nama });
+      }
+
+      // ===== ADMIN: UBAH STATUS =====
+      const statusMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/status$/);
+      if (statusMatch && method === "POST") {
+        const adm = await getAdminSession(request, env);
+        if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
+
+        const body = await request.json().catch(() => ({}));
+        const status = String(body.status || "").trim();
+        if (!["Baru", "Dibaca", "Dibalas", "Selesai"].includes(status)) {
+          return json({ error: "Status tidak valid." }, 400);
+        }
+
+        const id = statusMatch[1];
+        const now = Date.now();
+        await env.DB.prepare(
+          "UPDATE aspirasi SET status = ?, updated_at = ? WHERE id = ?"
+        ).bind(status, now, id).run();
+
+        return json({ ok: true });
+      }
+
+      // ===== ADMIN: BALAS ASPIRASI =====
+      const balasMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/balasan$/);
+      if (balasMatch && method === "POST") {
+        const adm = await getAdminSession(request, env);
+        if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
+
+        const id = balasMatch[1];
+        const exists = await env.DB.prepare("SELECT id, status FROM aspirasi WHERE id = ?").bind(id).first();
+        if (!exists) return json({ error: "Aspirasi tidak ditemukan." }, 404);
+
+        const body = await request.json().catch(() => ({}));
+        const isi = String(body.isi || "").trim();
+        if (isi.length < 3 || isi.length > 1000) {
+          return json({ error: "Balasan harus 3–1000 karakter." }, 400);
+        }
+
+        const now = Date.now();
+        const balasanId = crypto.randomUUID();
+        const penulis = adm.nama || adm.email;
+
+        await env.DB.prepare(
+          "INSERT INTO balasan (id, aspirasi_id, isi, penulis, created_at) VALUES (?, ?, ?, ?, ?)"
+        ).bind(balasanId, id, isi, penulis, now).run();
+
+        const nextStatus = exists.status === "Baru" || exists.status === "Dibaca" ? "Dibalas" : exists.status;
+        await env.DB.prepare(
+          "UPDATE aspirasi SET status = ?, updated_at = ? WHERE id = ?"
+        ).bind(nextStatus, now, id).run();
+
+        return json({ ok: true, id: balasanId, status: nextStatus });
+      }
+
+      // ===== ADMIN: HAPUS BALASAN =====
+      const delBalasMatch = path.match(/^\/api\/balasan\/([^/]+)$/);
+      if (delBalasMatch && method === "DELETE") {
+        const adm = await getAdminSession(request, env);
+        if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
+        await env.DB.prepare("DELETE FROM balasan WHERE id = ?").bind(delBalasMatch[1]).run();
+        return json({ ok: true });
       }
 
       return env.ASSETS.fetch(request);
     } catch (err) {
-      return json({ error: "Server error: " + err.message }, 500);
+      return json({ error: "Kesalahan server: " + err.message }, 500);
     }
   },
 };
