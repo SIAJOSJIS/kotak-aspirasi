@@ -23,14 +23,10 @@
         </div>
       </div>
       <h1 class="gate-title">Masuk Mahasiswa</h1>
-      <p class="gate-sub">Gunakan NIM dan nama lengkap sesuai data kampus. Sesi login berlaku 60 menit dan identitasmu tidak ditampilkan di publik.</p>
+      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 60 menit dan identitasmu tidak ditampilkan di publik.</p>
       <div class="field">
-        <label for="gNim">NIM</label>
-        <input id="gNim" placeholder="Contoh: 235720001" autocomplete="username">
-      </div>
-      <div class="field">
-        <label for="gNama">Nama Lengkap</label>
-        <input id="gNama" placeholder="Sesuai data kampus" autocomplete="name">
+        <label for="gLogin">NIM atau Nama Lengkap</label>
+        <input id="gLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
       </div>
       <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
       <div id="gateErr" class="err hidden"></div>
@@ -220,16 +216,10 @@
 
           <div id="sendLoginNotice" class="card hidden">
             <h2 class="section-title" style="margin-bottom:4px">Masuk dulu untuk mengirim</h2>
-            <p class="section-sub" style="margin-bottom:14px">Gunakan NIM dan nama lengkap sesuai data kampus Universitas Komputama.</p>
-            <div class="form-row">
-              <div class="field">
-                <label for="lNim">NIM</label>
-                <input id="lNim" placeholder="Contoh: 235720001" autocomplete="username">
-              </div>
-              <div class="field">
-                <label for="lNama">Nama Lengkap</label>
-                <input id="lNama" placeholder="Sesuai data kampus" autocomplete="name">
-              </div>
+            <p class="section-sub" style="margin-bottom:14px">Gunakan NIM atau nama lengkap sesuai data kampus Universitas Komputama.</p>
+            <div class="field">
+              <label for="lLogin">NIM atau Nama Lengkap</label>
+              <input id="lLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
             </div>
             <button class="btn" onclick="doLoginGate()">Masuk</button>
             <div id="loginErr" class="err hidden"></div>
