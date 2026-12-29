@@ -75,6 +75,8 @@ async function getAdminSession(request, env) {
   return row;
 }
 
+const normName = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -82,24 +84,33 @@ export default {
     const method = request.method;
 
     try {
-      // ===== AUTH MAHASISWA =====
+      // ===== LOGIN MAHASISWA (NIM atau Nama Lengkap) =====
       if (path === "/api/login" && method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const nim = String(body.nim || "").trim();
-        const nama = String(body.nama || "").trim();
-        if (!nim || !nama) return json({ error: "NIM dan nama wajib diisi." }, 400);
+        const login = String(body.login || body.nim || body.nama || "").trim();
+        if (!login) return json({ error: "Masukkan NIM atau nama lengkap." }, 400);
 
-        const mhs = await env.DB.prepare(
+        let mhs = await env.DB.prepare(
           "SELECT nim, nama FROM mahasiswa WHERE nim = ?"
-        ).bind(nim).first();
+        ).bind(login).first();
 
-        const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").trim();
-        if (!mhs || norm(mhs.nama) !== norm(nama)) {
-          return json({ error: "NIM atau nama tidak cocok dengan data kampus." }, 401);
+        if (!mhs) {
+          const { results } = await env.DB.prepare(
+            "SELECT nim, nama FROM mahasiswa"
+          ).all();
+          const target = normName(login);
+          const matches = (results || []).filter((r) => normName(r.nama) === target);
+          if (matches.length === 1) {
+            mhs = matches[0];
+          } else if (matches.length > 1) {
+            return json({ error: "Ada lebih dari satu mahasiswa dengan nama itu. Gunakan NIM." }, 409);
+          }
         }
 
+        if (!mhs) return json({ error: "NIM atau nama tidak ditemukan di data kampus." }, 401);
+
         const secret = env.SESSION_SECRET || "komputama-secret";
-        const nimHash = await hashNim(nim, secret);
+        const nimHash = await hashNim(mhs.nim, secret);
         const token = crypto.randomUUID();
         const expiresAt = Date.now() + 60 * 60 * 1000;
 
@@ -107,7 +118,7 @@ export default {
           "INSERT INTO mahasiswa_session (token, nim_hash, expires_at) VALUES (?, ?, ?)"
         ).bind(token, nimHash, expiresAt).run();
 
-        return json({ token, nama: mhs.nama, nim, expiresAt });
+        return json({ token, nama: mhs.nama, nim: mhs.nim, expiresAt });
       }
 
       if (path === "/api/me" && method === "GET") {
