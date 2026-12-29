@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kotak Aspirasi — Aplikasi Mahasiswa</title>
+  <title>Kotak Aspirasi Mahasiswa</title>
   <script>
     try {
       var t = localStorage.getItem("ka_theme");
@@ -16,17 +16,17 @@
   <div id="studentGate" class="gate">
     <div class="gate-card">
       <div class="gate-brand">
-        <div class="brand-mark">KA</div>
+        <img src="logo.png" alt="UNIKMA" class="brand-logo">
         <div>
           <div class="brand-name">Kotak Aspirasi</div>
           <div class="brand-sub">Universitas Komputama</div>
         </div>
       </div>
       <h1 class="gate-title">Masuk Mahasiswa</h1>
-      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 60 menit dan identitasmu tidak ditampilkan di publik.</p>
+      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus</p>
       <div class="field">
         <label for="gLogin">NIM atau Nama Lengkap</label>
-        <input id="gLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
+        <input id="gLogin" placeholder="Contoh: 6335823 atau Ahmad Temola" autocomplete="username">
       </div>
       <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
       <div id="gateErr" class="err hidden"></div>
@@ -38,7 +38,7 @@
   <div class="app hidden" id="appShell">
     <aside class="sidebar">
       <div class="sb-head">
-        <div class="brand-mark">KA</div>
+        <img src="logo.png" alt="UNIKMA" class="brand-logo">
         <div>
           <div class="brand-name">Kotak Aspirasi</div>
           <div class="brand-sub">Universitas Komputama</div>
@@ -268,7 +268,7 @@
 
             <div class="field">
               <label for="inJudul">Judul Singkat</label>
-              <input id="inJudul" maxlength="120" placeholder="Minimal 5 karakter, contoh: AC Ruang C-204 tidak dingin">
+              <input id="inJudul" maxlength="120" placeholder="Minimal 5 karakter">
             </div>
 
             <div class="field">
@@ -314,14 +314,16 @@
           <div id="map1Wrap">
             <div class="map-toolbar">
               <div class="legend">
-                <span><i class="leg-dot"></i>0 aktif</span>
-                <span><i class="leg-dot" style="background:var(--warn-soft);border-color:var(--warn)"></i>1–2 aktif</span>
-                <span><i class="leg-dot" style="background:var(--danger-soft);border-color:var(--danger)"></i>3+ aktif</span>
+                <span><i class="leg-dot" style="background:rgba(242,142,67,.35);border-color:#f28e43"></i>Lantai 4</span>
+                <span><i class="leg-dot" style="background:rgba(86,163,217,.35);border-color:#56a3d9"></i>Lantai 3</span>
+                <span><i class="leg-dot" style="background:rgba(140,193,104,.35);border-color:#8cc168"></i>Lantai 2</span>
+                <span><i class="leg-dot" style="background:rgba(142,100,166,.35);border-color:#8e64a6"></i>Lantai 1</span>
+                <span><i class="leg-dot" style="background:rgba(247,230,60,.45);border-color:#d4c21a"></i>Toilet/WC</span>
               </div>
-              <span style="font-size:12px;color:var(--muted)">Klik ruangan untuk memfilter Aliran Aspirasi</span>
+              <span style="font-size:12px;color:var(--muted)">Garis tebal = ada aspirasi aktif</span>
             </div>
             <div class="floorplan-wrap">
-              <div class="floor-grid" id="floorGrid"></div>
+              <div class="plan-sheet" id="floorGrid"></div>
             </div>
           </div>
 
@@ -340,7 +342,12 @@
               <p class="section-sub">Rujukan biro berwenang dan alur penanganan aspirasi kampus.</p>
             </div>
           </div>
-          <div class="sop-grid" id="sopGrid"></div>
+          <div class="card">
+            <div class="empty" style="padding:56px 16px">
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">Panduan Biro — Coming Soon</div>
+              <div>Direktori biro dan alur layanan sedang disiapkan oleh pengurus BEM. Sementara ini, gunakan kategori aspirasi yang sesuai saat mengirim laporan.</div>
+            </div>
+          </div>
         </section>
 
         <section id="view-share" class="view">
