@@ -50,9 +50,9 @@
         </div>
       </div>
       <div class="top-right">
-        <div class="theme-switch" style="display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:2px">
-          <button type="button" data-theme-btn="light" style="border:0;background:transparent;color:var(--text-2);font-size:11px;font-weight:600;padding:5px 8px;border-radius:4px;cursor:pointer">Putih</button>
-          <button type="button" data-theme-btn="dark" style="border:0;background:transparent;color:var(--text-2);font-size:11px;font-weight:600;padding:5px 8px;border-radius:4px;cursor:pointer">Hitam</button>
+        <div class="theme-switch" role="group" aria-label="Tema">
+          <button type="button" data-theme-btn="light" class="active">Putih</button>
+          <button type="button" data-theme-btn="dark">Hitam</button>
         </div>
         <span class="user-pill" id="adminName">Admin</span>
         <button class="btn-ghost" onclick="adminLogout()">Keluar</button>
