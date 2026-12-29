@@ -50,6 +50,13 @@ body {
 button, input, select, textarea { font-family: inherit; }
 .app { display: flex; min-height: 100vh; }
 
+.brand-logo {
+  width: 34px; height: 34px; object-fit: contain;
+  background: #ffffff; border-radius: 6px; padding: 2px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 .sidebar {
   width: 248px; flex-shrink: 0; background: var(--surface);
   border-right: 1px solid var(--border);
@@ -59,11 +66,6 @@ button, input, select, textarea { font-family: inherit; }
 .sb-head {
   padding: 18px 16px; border-bottom: 1px solid var(--border);
   display: flex; align-items: center; gap: 10px;
-}
-.brand-mark {
-  width: 30px; height: 30px; border-radius: 6px;
-  background: var(--accent); color: var(--accent-fg);
-  display: grid; place-items: center; font-weight: 800; font-size: 13px;
 }
 .brand-name { font-weight: 700; font-size: 14px; }
 .brand-sub { font-size: 11px; color: var(--muted); }
@@ -262,52 +264,75 @@ button, input, select, textarea { font-family: inherit; }
 .tl-step.done { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .tl-step.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
+/* DENAH KAMPUS 1 */
 .map-toolbar {
   display: flex; align-items: center; justify-content: space-between;
   gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
 }
-.legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+.legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
 .leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: middle; margin-right: 4px; }
 .floorplan-wrap {
-  overflow-x: auto; padding: 12px;
+  overflow-x: auto; padding: 14px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
 }
-.floor-grid {
-  min-width: 760px;
-  display: grid;
-  grid-template-columns: 70px repeat(4, 1fr) 64px repeat(4, 1fr);
-  gap: 6px;
-  align-items: stretch;
+.plan-sheet {
+  min-width: 820px;
+  display: flex; flex-direction: column; gap: 14px;
 }
+.plan-section {
+  display: grid; gap: 6px;
+}
+.plan-top-grid {
+  grid-template-columns: 34px repeat(4, 1fr) 28px repeat(4, 1fr);
+}
+.plan-mid-grid {
+  grid-template-columns: 1.1fr 2.2fr 0.9fr;
+  gap: 10px;
+}
+.plan-bottom-grid {
+  grid-template-columns: 1fr 1.2fr 1fr 1fr;
+  gap: 10px;
+}
+.plan-stack { display: flex; flex-direction: column; gap: 6px; }
+.plan-row { display: grid; gap: 6px; }
+
 .room {
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
   color: var(--text);
   border-radius: 5px;
-  padding: 8px 6px;
+  padding: 7px 6px;
   font-size: 11px;
   font-weight: 600;
   text-align: center;
   cursor: pointer;
-  min-height: 46px;
+  min-height: 44px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   line-height: 1.25;
-  transition: border-color .15s, transform .1s;
+  transition: border-color .15s, box-shadow .15s;
 }
 .room:hover { border-color: var(--accent); }
-.room .cnt { font-size: 10px; font-weight: 700; margin-top: 2px; color: var(--muted); }
-.room.heat-1 { background: var(--warn-soft); border-color: var(--warn); }
-.room.heat-2 { background: var(--danger-soft); border-color: var(--danger); }
-.room.static { cursor: default; background: var(--surface); color: var(--muted); }
-.room.vertical { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 150px; font-size: 10px; letter-spacing: .08em; }
-.span-2 { grid-column: span 2; }
-.span-4 { grid-column: span 4; }
-.span-8 { grid-column: span 8; }
-.gap-col { grid-column: span 1; }
+.room .cnt { font-size: 10px; font-weight: 700; margin-top: 2px; color: var(--danger); }
+.room.static { cursor: default; background: var(--surface); color: var(--muted); font-weight: 500; }
+.room.vertical { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 110px; font-size: 10px; letter-spacing: .08em; }
+.room.span-2 { grid-column: span 2; }
+.room.span-3 { grid-column: span 3; }
+.room.span-4 { grid-column: span 4; }
+
+/* Warna lantai sesuai denah resmi */
+.room.fl-1 { background: rgba(142, 100, 166, 0.16); border-color: rgba(142, 100, 166, 0.45); }
+.room.fl-2 { background: rgba(140, 193, 104, 0.18); border-color: rgba(140, 193, 104, 0.5); }
+.room.fl-3 { background: rgba(86, 163, 217, 0.18); border-color: rgba(86, 163, 217, 0.5); }
+.room.fl-4 { background: rgba(242, 142, 67, 0.18); border-color: rgba(242, 142, 67, 0.55); }
+.room.fl-wc { background: rgba(247, 230, 60, 0.24); border-color: rgba(200, 180, 20, 0.65); }
+.room.fl-pub { background: rgba(156, 163, 175, 0.18); border-color: rgba(156, 163, 175, 0.45); }
+
+.room.heat-1 { box-shadow: 0 0 0 2px var(--warn) inset; }
+.room.heat-2 { box-shadow: 0 0 0 2px var(--danger) inset; }
+
 .map-title-row {
-  grid-column: 1 / -1;
   display: flex; justify-content: space-between; align-items: center;
-  padding: 4px 2px 8px; font-weight: 700; font-size: 13px;
+  padding: 0 2px 4px; font-weight: 700; font-size: 13px;
 }
 
 .sop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
