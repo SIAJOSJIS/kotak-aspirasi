@@ -51,10 +51,9 @@ button, input, select, textarea { font-family: inherit; }
 .app { display: flex; min-height: 100vh; }
 
 .brand-logo {
-  width: 34px; height: 34px; object-fit: contain;
+  width: 36px; height: 36px; object-fit: contain;
   background: #ffffff; border-radius: 6px; padding: 2px;
-  border: 1px solid var(--border);
-  flex-shrink: 0;
+  border: 1px solid var(--border); flex-shrink: 0;
 }
 
 .sidebar {
@@ -86,15 +85,14 @@ button, input, select, textarea { font-family: inherit; }
 .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 .sb-foot {
   padding: 12px 14px; border-top: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 10px;
 }
 .theme-switch {
-  display: inline-flex; background: var(--surface-2);
+  display: flex; width: 100%; background: var(--surface-2);
   border: 1px solid var(--border); border-radius: 6px; padding: 2px;
 }
 .theme-switch button {
   flex: 1; border: 0; background: transparent; color: var(--text-2);
-  font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 4px; cursor: pointer;
+  font-size: 11px; font-weight: 600; padding: 6px 8px; border-radius: 4px; cursor: pointer;
 }
 .theme-switch button.active {
   background: var(--accent);
@@ -188,7 +186,6 @@ button, input, select, textarea { font-family: inherit; }
 .field textarea { min-height: 105px; resize: vertical; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
-.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .err { color: var(--danger); font-size: 12px; margin-top: 8px; }
 .ok-box {
   background: var(--accent-soft); border: 1px solid var(--accent);
@@ -264,85 +261,102 @@ button, input, select, textarea { font-family: inherit; }
 .tl-step.done { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .tl-step.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
-/* DENAH KAMPUS 1 */
-.map-toolbar {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+/* ===== DENAH KAMPUS (Gaya Kompak Foto 3) ===== */
+.map-shell {
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); padding: 16px; overflow-x: auto;
 }
-.legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
-.leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: middle; margin-right: 4px; }
-.floorplan-wrap {
-  overflow-x: auto; padding: 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+.map-canvas {
+  min-width: 780px;
+  display: flex; flex-direction: column; gap: 12px;
 }
-.plan-sheet {
-  min-width: 820px;
-  display: flex; flex-direction: column; gap: 14px;
+.map-top-grid {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 36px 1fr 1fr;
+  grid-template-rows: repeat(4, minmax(54px, auto)) 34px;
+  gap: 6px;
 }
-.plan-section {
-  display: grid; gap: 6px;
+.map-mid-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.9fr 0.9fr;
+  gap: 8px;
+  align-items: start;
 }
-.plan-top-grid {
-  grid-template-columns: 34px repeat(4, 1fr) 28px repeat(4, 1fr);
+.map-bottom-grid {
+  display: grid;
+  grid-template-columns: 180px 1fr 1.1fr 1.6fr;
+  gap: 8px;
+  align-items: stretch;
 }
-.plan-mid-grid {
-  grid-template-columns: 1.1fr 2.2fr 0.9fr;
-  gap: 10px;
-}
-.plan-bottom-grid {
-  grid-template-columns: 1fr 1.2fr 1fr 1fr;
-  gap: 10px;
-}
-.plan-stack { display: flex; flex-direction: column; gap: 6px; }
-.plan-row { display: grid; gap: 6px; }
-
 .room {
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
   color: var(--text);
-  border-radius: 5px;
-  padding: 7px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-  min-height: 44px;
+  border-radius: 4px;
+  padding: 6px 4px;
+  font-size: 11px; font-weight: 600;
+  text-align: center; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  line-height: 1.25;
+  line-height: 1.2; position: relative;
   transition: border-color .15s, box-shadow .15s;
 }
 .room:hover { border-color: var(--accent); }
-.room .cnt { font-size: 10px; font-weight: 700; margin-top: 2px; color: var(--danger); }
-.room.static { cursor: default; background: var(--surface); color: var(--muted); font-weight: 500; }
-.room.vertical { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 110px; font-size: 10px; letter-spacing: .08em; }
+.room .cnt {
+  font-size: 10px; font-weight: 700; margin-top: 2px;
+  color: var(--danger);
+}
+.room.static { cursor: default; background: var(--surface); color: var(--muted); }
+.room.vertical { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .12em; font-size: 10px; }
 .room.span-2 { grid-column: span 2; }
-.room.span-3 { grid-column: span 3; }
-.room.span-4 { grid-column: span 4; }
+.room.span-row2 { grid-row: span 2; }
+.room.span-row4 { grid-row: span 4; }
+.room.fl-4 { border-left: 4px solid #f28e43; }
+.room.fl-3 { border-left: 4px solid #56a3d9; }
+.room.fl-2 { border-left: 4px solid #8cc168; }
+.room.fl-1 { border-left: 4px solid #8e64a6; }
+.room.fl-wc { border-left: 4px solid #d4c21a; background: rgba(247, 230, 60, 0.15); }
+.room.heat-1 { box-shadow: 0 0 0 2px var(--warn) inset; background: var(--warn-soft); }
+.room.heat-2 { box-shadow: 0 0 0 2px var(--danger) inset; background: var(--danger-soft); }
 
-/* Warna lantai sesuai denah resmi */
-.room.fl-1 { background: rgba(142, 100, 166, 0.16); border-color: rgba(142, 100, 166, 0.45); }
-.room.fl-2 { background: rgba(140, 193, 104, 0.18); border-color: rgba(140, 193, 104, 0.5); }
-.room.fl-3 { background: rgba(86, 163, 217, 0.18); border-color: rgba(86, 163, 217, 0.5); }
-.room.fl-4 { background: rgba(242, 142, 67, 0.18); border-color: rgba(242, 142, 67, 0.55); }
-.room.fl-wc { background: rgba(247, 230, 60, 0.24); border-color: rgba(200, 180, 20, 0.65); }
-.room.fl-pub { background: rgba(156, 163, 175, 0.18); border-color: rgba(156, 163, 175, 0.45); }
+.map-right-wing { display: flex; flex-direction: column; gap: 6px; }
+.map-mid-left { display: grid; grid-template-columns: 1fr 1.6fr; grid-template-rows: auto auto; gap: 6px; }
+.map-mid-left .parkir { grid-column: 1; grid-row: 1; }
+.map-mid-left .aula { grid-column: 2; grid-row: 1 / span 2; }
+.map-mid-left .mushola { grid-column: 1; grid-row: 2; }
 
-.room.heat-1 { box-shadow: 0 0 0 2px var(--warn) inset; }
-.room.heat-2 { box-shadow: 0 0 0 2px var(--danger) inset; }
+.legend-box {
+  border: 1px dashed var(--border-strong); border-radius: 6px;
+  padding: 8px 10px; font-size: 11px; background: var(--surface-2);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.leg-sq { width: 14px; height: 8px; border-radius: 2px; display: inline-block; }
+.leg-4 { background: #f28e43; }
+.leg-3 { background: #56a3d9; }
+.leg-2 { background: #8cc168; }
+.leg-1 { background: #8e64a6; }
+.leg-wc { background: #e5d424; }
 
-.map-title-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 0 2px 4px; font-weight: 700; font-size: 13px;
+.compass {
+  display: flex; flex-direction: column; align-items: center;
+  margin-top: 8px; font-size: 10px; font-weight: 700; color: var(--muted);
+}
+.compass-circle {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: grid; place-items: center; font-size: 14px;
 }
 
-.sop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-@media (max-width: 780px) { .sop-grid { grid-template-columns: 1fr; } }
-.sop-card h3 { margin: 0 0 4px; font-size: 15px; }
-.sop-card p { margin: 0 0 8px; font-size: 13px; color: var(--text-2); }
-.sop-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-.sop-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-2); }
-.sop-list li { margin-bottom: 3px; }
+.zone-rank-card { margin-top: 16px; }
+.zone-rank-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zone-rank-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: 6px; background: var(--surface-2);
+  font-size: 12px; border: 1px solid var(--border); cursor: pointer;
+}
+.zone-rank-row:hover { border-color: var(--accent); }
 
+.sop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 36px 16px; }
 .hidden { display: none !important; }
 
