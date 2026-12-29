@@ -177,13 +177,18 @@ async function clearSessionServer() {
 
 async function doLoginGate() {
   el("gateErr").classList.add("hidden");
-  const nim = el("gNim").value.trim();
-  const nama = el("gNama").value.trim();
+  const input = el("gLogin") || el("lLogin");
+  const login = input ? input.value.trim() : "";
+  if (!login) {
+    el("gateErr").textContent = "Masukkan NIM atau nama lengkap.";
+    el("gateErr").classList.remove("hidden");
+    return;
+  }
   try {
     const res = await fetch(API + "/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ nim, nama })
+      body: JSON.stringify({ login })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal masuk");
@@ -193,8 +198,7 @@ async function doLoginGate() {
     localStorage.setItem(SESSION_KEY, token);
     localStorage.setItem(NAME_KEY, namaUser);
     localStorage.setItem(EXPIRES_KEY, String(expiresAt));
-    el("gNim").value = "";
-    el("gNama").value = "";
+    if (input) input.value = "";
     showApp();
     loadStats();
     loadDashUnanswered();
