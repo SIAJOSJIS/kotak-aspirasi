@@ -59,7 +59,7 @@ async function getStudentSession(request, env) {
   const token = bearerToken(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT token, nim_hash, expires_at FROM mahasiswa_session WHERE token = ?"
+    "SELECT token, nim_hash, nim, expires_at FROM mahasiswa_session WHERE token = ?"
   ).bind(token).first();
   if (!row || row.expires_at < Date.now()) return null;
   return row;
@@ -95,9 +95,7 @@ export default {
         ).bind(login).first();
 
         if (!mhs) {
-          const { results } = await env.DB.prepare(
-            "SELECT nim, nama FROM mahasiswa"
-          ).all();
+          const { results } = await env.DB.prepare("SELECT nim, nama FROM mahasiswa").all();
           const target = normName(login);
           const matches = (results || []).filter((r) => normName(r.nama) === target);
           if (matches.length === 1) {
@@ -115,8 +113,8 @@ export default {
         const expiresAt = Date.now() + 60 * 60 * 1000;
 
         await env.DB.prepare(
-          "INSERT INTO mahasiswa_session (token, nim_hash, expires_at) VALUES (?, ?, ?)"
-        ).bind(token, nimHash, expiresAt).run();
+          "INSERT INTO mahasiswa_session (token, nim_hash, nim, expires_at) VALUES (?, ?, ?, ?)"
+        ).bind(token, nimHash, mhs.nim, expiresAt).run();
 
         return json({ token, nama: mhs.nama, nim: mhs.nim, expiresAt });
       }
@@ -187,6 +185,7 @@ export default {
 
       // ===== LIST ASPIRASI =====
       if (path === "/api/aspirasi" && method === "GET") {
+        const adm = await getAdminSession(request, env);
         const kampus = url.searchParams.get("kampus") || "";
         const status = url.searchParams.get("status") || "";
         const kategori = url.searchParams.get("kategori") || "";
@@ -217,6 +216,7 @@ export default {
 
         const { results } = await env.DB.prepare(
           `SELECT a.id, a.kampus, a.lokasi, a.judul, a.isi, a.kategori, a.urgensi, a.status, a.created_at, a.updated_at,
+            a.pelapor_nim,
             (SELECT COUNT(*) FROM dukungan d WHERE d.aspirasi_id = a.id) AS dukungan
            FROM aspirasi a${where}${order}`
         ).bind(...params).all();
@@ -233,7 +233,28 @@ export default {
             if (!byId[b.aspirasi_id]) byId[b.aspirasi_id] = [];
             byId[b.aspirasi_id].push(b);
           });
-          list.forEach((a) => { a.balasan = byId[a.id] || []; });
+
+          // Ambil nama mahasiswa hanya jika admin
+          let namaByNim = {};
+          if (adm) {
+            const nims = [...new Set(list.map((x) => x.pelapor_nim).filter(Boolean))];
+            if (nims.length) {
+              const ph2 = nims.map(() => "?").join(",");
+              const { results: mhsRows } = await env.DB.prepare(
+                `SELECT nim, nama FROM mahasiswa WHERE nim IN (${ph2})`
+              ).bind(...nims).all();
+              (mhsRows || []).forEach((m) => { namaByNim[m.nim] = m.nama; });
+            }
+          }
+
+          list.forEach((a) => {
+            a.balasan = byId[a.id] || [];
+            if (adm) {
+              a.pelapor_nama = namaByNim[a.pelapor_nim] || "";
+            } else {
+              delete a.pelapor_nim;
+            }
+          });
         }
 
         return json({ aspirasi: list });
@@ -270,14 +291,14 @@ export default {
         const id = makeTicketId(kampus);
         const now = Date.now();
         await env.DB.prepare(
-          `INSERT INTO aspirasi (id, kampus, lokasi, judul, isi, kategori, urgensi, status, nim_hash, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, ?)`
-        ).bind(id, kampus, lokasi, judul, isi, kategori, urgensi, sess.nim_hash, now, now).run();
+          `INSERT INTO aspirasi (id, kampus, lokasi, judul, isi, kategori, urgensi, status, nim_hash, pelapor_nim, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, ?, ?)`
+        ).bind(id, kampus, lokasi, judul, isi, kategori, urgensi, sess.nim_hash, sess.nim || "", now, now).run();
 
         return json({ ok: true, id });
       }
 
-      // ===== LACAK TIKET =====
+      // ===== LACAK TIKET (TETAP ANONIM) =====
       const trackMatch = path.match(/^\/api\/track\/([^/]+)$/);
       if (trackMatch && method === "GET") {
         const code = decodeURIComponent(trackMatch[1]).trim().toUpperCase();
