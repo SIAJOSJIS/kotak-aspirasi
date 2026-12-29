@@ -10,131 +10,7 @@
       document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
     } catch (e) {}
   </script>
-  <style>
-    :root, html[data-theme="light"] {
-      --bg: #f6f5f1;
-      --surface: #ffffff;
-      --surface-2: #f0eee8;
-      --text: #14181f;
-      --text-2: #4b5563;
-      --muted: #6b7280;
-      --border: #dedbd2;
-      --border-strong: #c7c3b8;
-      --accent: #1b4332;
-      --accent-fg: #ffffff;
-      --accent-soft: rgba(27, 67, 50, 0.08);
-      --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -18px rgba(0,0,0,.18);
-    }
-    html[data-theme="dark"] {
-      --bg: #0b0d10;
-      --surface: #12151a;
-      --surface-2: #191d24;
-      --text: #f3f4f6;
-      --text-2: #b6bec9;
-      --muted: #7d8794;
-      --border: #232832;
-      --border-strong: #343b48;
-      --accent: #34d399;
-      --accent-fg: #052e16;
-      --accent-soft: rgba(52, 211, 153, 0.12);
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.7);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      -webkit-font-smoothing: antialiased;
-    }
-    .topbar {
-      max-width: 960px; width: 100%; margin: 0 auto;
-      padding: 20px 20px 0;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-mark {
-      width: 30px; height: 30px; border-radius: 6px;
-      background: var(--accent); color: var(--accent-fg);
-      display: grid; place-items: center; font-weight: 800; font-size: 13px;
-      letter-spacing: -0.02em;
-    }
-    .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
-    .brand-sub { font-size: 12px; color: var(--muted); }
-    .theme-switch {
-      display: inline-flex; background: var(--surface-2);
-      border: 1px solid var(--border); border-radius: 6px; padding: 2px;
-    }
-    .theme-switch button {
-      border: 0; background: transparent; color: var(--text-2);
-      font-size: 12px; font-weight: 600; padding: 5px 10px;
-      border-radius: 4px; cursor: pointer;
-    }
-    .theme-switch button.active {
-      background: var(--surface); color: var(--text);
-      box-shadow: 0 1px 2px rgba(0,0,0,.08);
-    }
-    main {
-      flex: 1; max-width: 960px; width: 100%; margin: 0 auto;
-      padding: 48px 20px 64px;
-      display: flex; flex-direction: column; justify-content: center;
-    }
-    .hero { max-width: 620px; margin-bottom: 36px; }
-    .eyebrow {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.12em; color: var(--accent); margin-bottom: 10px;
-    }
-    h1 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(30px, 4.5vw, 44px);
-      line-height: 1.12; margin: 0 0 12px; font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .lead { color: var(--text-2); font-size: 15px; line-height: 1.6; margin: 0; }
-    .cards {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-    }
-    @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
-    .choice {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 24px; text-decoration: none;
-      color: inherit; display: flex; flex-direction: column; gap: 14px;
-      box-shadow: var(--shadow); transition: border-color .15s, transform .15s;
-    }
-    .choice:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .choice-head { display: flex; align-items: center; justify-content: space-between; }
-    .choice-tag {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--muted);
-    }
-    .choice-icon {
-      width: 36px; height: 36px; border-radius: 8px;
-      background: var(--surface-2); color: var(--text);
-      display: grid; place-items: center;
-    }
-    .choice h2 { margin: 0; font-size: 18px; font-weight: 700; }
-    .choice p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.55; flex: 1; }
-    .choice-cta {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 13px; font-weight: 700; color: var(--accent);
-    }
-    .choice.primary {
-      border-color: var(--accent);
-      background: linear-gradient(180deg, var(--surface) 0%, var(--accent-soft) 100%);
-    }
-    .choice.primary .choice-cta {
-      background: var(--accent); color: var(--accent-fg);
-      padding: 8px 12px; border-radius: 6px; width: fit-content;
-    }
-    footer {
-      max-width: 960px; width: 100%; margin: 0 auto;
-      padding: 0 20px 24px; font-size: 12px; color: var(--muted);
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    }
-  </style>
+  <link rel="stylesheet" href="index.css">
 </head>
 <body>
   <header class="topbar">
@@ -153,9 +29,9 @@
 
   <main>
     <div class="hero">
-      <div class="eyebrow">Sistem Aspirasi Mahasiswa · 3 Kampus</div>
+      <div class="eyebrow">Sistem Aspirasi Mahasiswa</div>
       <h1>Kanal resmi suara mahasiswa Universitas Komputama.</h1>
-      <p class="lead">Sampaikan keluhan fasilitas, akademik, parkir, layanan, atau kantin. Identitas pelapor disembunyikan dari publik, setiap laporan bisa dilacak, dan balasan pengelola tampil langsung di kartu aspirasi.</p>
+      <p class="lead">Sampaikan keluhan fasilitas, akademik, parkir, layanan, atau kantin.</p>
     </div>
 
     <div class="cards">
@@ -187,22 +63,8 @@
 
   <footer>
     <span>Kotak Aspirasi · Universitas Komputama</span>
-    <span>Kampus 1 · Kampus 2 · Kampus 3</span>
   </footer>
 
-  <script>
-    function applyTheme(name) {
-      const th = name === "dark" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", th);
-      try { localStorage.setItem("ka_theme", th); } catch (e) {}
-      document.querySelectorAll("[data-theme-btn]").forEach(b => {
-        b.classList.toggle("active", b.dataset.themeBtn === th);
-      });
-    }
-    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
-      btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
-    });
-    applyTheme(document.documentElement.getAttribute("data-theme") || "light");
-  </script>
+  <script src="index.js"></script>
 </body>
 </html>
