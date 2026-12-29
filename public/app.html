@@ -26,7 +26,7 @@
       <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 10 menit dan identitasmu tidak ditampilkan di publik.</p>
       <div class="field">
         <label for="gLogin">NIM atau Nama Lengkap</label>
-        <input id="gLogin" placeholder="Contoh: 6923357 atau Ahmad Temola" autocomplete="username">
+        <input id="gLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
       </div>
       <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
       <div id="gateErr" class="err hidden"></div>
@@ -271,6 +271,16 @@
             <div class="field">
               <label for="inIsi">Detail Laporan</label>
               <textarea id="inIsi" maxlength="1000" placeholder="Jelaskan kondisi, waktu, dan dampaknya (minimal 10 karakter)"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="inFoto">Foto Bukti (opsional)</label>
+              <input id="inFoto" type="file" accept="image/*" onchange="pilihFoto()">
+              <small>Foto tampil untuk publik. Hindari wajah, nama, atau hal yang mengungkap identitasmu.</small>
+              <div id="fotoWrap" class="hidden">
+                <img id="fotoPreview" class="asp-foto" alt="Pratinjau foto">
+                <button type="button" class="btn-outline" onclick="hapusFoto()">Hapus foto</button>
+              </div>
             </div>
 
             <button class="btn" onclick="kirimAspirasi()">Kirim Aspirasi</button>
