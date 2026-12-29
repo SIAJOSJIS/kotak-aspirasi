@@ -101,21 +101,31 @@ export default {
         const secret = env.SESSION_SECRET || "komputama-secret";
         const nimHash = await hashNim(nim, secret);
         const token = crypto.randomUUID();
-        const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+        const expiresAt = Date.now() + 60 * 60 * 1000;
 
         await env.DB.prepare(
           "INSERT INTO mahasiswa_session (token, nim_hash, expires_at) VALUES (?, ?, ?)"
         ).bind(token, nimHash, expiresAt).run();
 
-        return json({ token, nama: mhs.nama, nim });
+        return json({ token, nama: mhs.nama, nim, expiresAt });
       }
 
       if (path === "/api/me" && method === "GET") {
         const sess = await getStudentSession(request, env);
-        return json({ loggedIn: !!sess });
+        if (!sess) return json({ loggedIn: false });
+        return json({ loggedIn: true, expiresAt: sess.expires_at });
       }
 
-      // ===== STATISTIK PUBLIK (IKHTISAR & DENAH) =====
+      if (path === "/api/logout" && method === "POST") {
+        const token = bearerToken(request);
+        if (token) {
+          await env.DB.prepare("DELETE FROM mahasiswa_session WHERE token = ?").bind(token).run();
+          await env.DB.prepare("DELETE FROM admin_session WHERE token = ?").bind(token).run();
+        }
+        return json({ ok: true });
+      }
+
+      // ===== STATISTIK PUBLIK =====
       if (path === "/api/stats" && method === "GET") {
         const kampusFilter = url.searchParams.get("kampus") || "";
         let where = "";
@@ -164,7 +174,7 @@ export default {
         });
       }
 
-      // ===== LIST ASPIRASI (PUBLIK) =====
+      // ===== LIST ASPIRASI =====
       if (path === "/api/aspirasi" && method === "GET") {
         const kampus = url.searchParams.get("kampus") || "";
         const status = url.searchParams.get("status") || "";
@@ -273,7 +283,7 @@ export default {
         return json({ aspirasi: row });
       }
 
-      // ===== DUKUNGAN "SAYA JUGA MENGALAMI" =====
+      // ===== DUKUNGAN =====
       const dukungMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/dukungan$/);
       if (dukungMatch && method === "POST") {
         const sess = await getStudentSession(request, env);
