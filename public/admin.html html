@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Admin — Kotak Aspirasi</title>
+  <script>
+    try {
+      var t = localStorage.getItem("ka_theme");
+      document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="card login-card">
+      <div class="brand">
+        <div class="brand-mark">KA</div>
+        <div>
+          <div class="brand-name">Kotak Aspirasi</div>
+          <div class="brand-sub">Panel Admin · Universitas Komputama</div>
+        </div>
+      </div>
+      <h1 class="login-title">Masuk Pengelola</h1>
+      <p class="login-sub">Gunakan email dan kata sandi admin yang sudah didaftarkan di D1.</p>
+      <div class="field">
+        <label for="admEmail">Email Admin</label>
+        <input id="admEmail" placeholder="admin@komputama.ac.id" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="admPass">Kata Sandi</label>
+        <input id="admPass" type="password" placeholder="Kata sandi" autocomplete="current-password">
+      </div>
+      <button class="btn" style="width:100%" onclick="doAdminLogin()">Masuk Panel Admin</button>
+      <div id="admErr" class="err hidden"></div>
+      <div style="margin-top:14px;font-size:12px">
+        <a href="/" style="color:var(--muted);text-decoration:none">&larr; Kembali ke halaman utama</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminApp" class="hidden">
+    <header class="admin-top">
+      <div class="brand">
+        <div class="brand-mark">KA</div>
+        <div>
+          <div class="brand-name">Panel Admin · Kotak Aspirasi</div>
+          <div class="brand-sub">Universitas Komputama</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="theme-switch" style="display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:2px">
+          <button type="button" data-theme-btn="light" style="border:0;background:transparent;color:var(--text-2);font-size:11px;font-weight:600;padding:5px 8px;border-radius:4px;cursor:pointer">Putih</button>
+          <button type="button" data-theme-btn="dark" style="border:0;background:transparent;color:var(--text-2);font-size:11px;font-weight:600;padding:5px 8px;border-radius:4px;cursor:pointer">Hitam</button>
+        </div>
+        <span class="user-pill" id="adminName">Admin</span>
+        <button class="btn-ghost" onclick="adminLogout()">Keluar</button>
+      </div>
+    </header>
+
+    <main class="admin-wrap">
+      <div class="grid-4" style="margin-bottom:14px">
+        <div class="card">
+          <div class="stat-label">Total Aspirasi</div>
+          <div class="stat-num" id="aTotal">0</div>
+          <div class="stat-sub">Seluruh kampus</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Belum Dibalas</div>
+          <div class="stat-num" id="aOpen">0</div>
+          <div class="stat-sub">Baru &amp; Dibaca</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Selesai</div>
+          <div class="stat-num" id="aDone">0</div>
+          <div class="stat-sub">Sudah ditangani</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Sebaran Kampus</div>
+          <div class="stat-sub" style="margin-top:6px;line-height:1.7">
+            K1: <b id="aK1">0</b><br>
+            K2: <b id="aK2">0</b><br>
+            K3: <b id="aK3">0</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="filter-row">
+          <div class="tab-group">
+            <button type="button" class="tab-btn active" data-st="" onclick="setStatusFilter('')">Semua</button>
+            <button type="button" class="tab-btn" data-st="BelumDibalas" onclick="setStatusFilter('BelumDibalas')">Belum Dibalas</button>
+            <button type="button" class="tab-btn" data-st="Dibalas" onclick="setStatusFilter('Dibalas')">Dibalas</button>
+            <button type="button" class="tab-btn" data-st="Selesai" onclick="setStatusFilter('Selesai')">Selesai</button>
+          </div>
+          <select id="aKampus" onchange="loadList()">
+            <option value="">Semua Kampus</option>
+            <option value="1">Kampus 1</option>
+            <option value="2">Kampus 2</option>
+            <option value="3">Kampus 3</option>
+          </select>
+          <select id="aKat" onchange="loadList()">
+            <option value="">Semua Kategori</option>
+            <option value="Fasilitas">Fasilitas</option>
+            <option value="Akademik">Akademik</option>
+            <option value="Parkir Kampus">Parkir Kampus</option>
+            <option value="Layanan Mahasiswa">Layanan Mahasiswa</option>
+            <option value="Kantin">Kantin</option>
+          </select>
+          <select id="aUrg" onchange="loadList()">
+            <option value="">Semua Urgensi</option>
+            <option value="Darurat">Darurat</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Rendah">Rendah</option>
+          </select>
+          <input id="aQ" type="search" placeholder="Cari judul/isi/lokasi..." style="flex:1;min-width:170px" oninput="debounceList()">
+          <button type="button" class="btn-outline" onclick="loadList();loadStats()">Muat ulang</button>
+        </div>
+      </div>
+
+      <div id="listBox"></div>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
