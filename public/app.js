@@ -1,19 +1,19 @@
 const API = "/api";
 const LOKASI_K1 = [
-  "R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. Teori 3 PODCAST", "R. Teori 4 (3 SIA)",
+  "R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. Teori 3 / PODCAST", "R. Teori 4 (3 SIA)",
   "R. Teori 5 (5 TIA)", "R. Teori 6", "R. Teori 8 (5 SI A)",
   "R. LAB 1", "R. LAB 2", "LAB 3",
-  "R. DOSEN (Tengah)", "R. DOSEN (Timur)", "R. DOSEN (Selatan)",
+  "R. DOSEN (Utara)", "R. DOSEN (Tengah)", "R. DOSEN (Selatan)",
   "R. LEMBAGA", "R. ADMINISTRASI", "R. RAPAT",
   "R. FAKULTAS S&T", "R. FAKULTAS A.I & P.S",
   "R. WAREK", "R. REKTOR",
-  "TOILET / WC (Utara)", "TOILET / WC (Timur)", "TOILET / WC (Barat)", "TOILET / WC (Selatan)",
+  "TOILET / WC (Utara)", "TOILET / WC (Timur)", "TOILET / WC (Barat)",
   "PARKIR", "AULA", "MUSHOLA",
   "R. UKM & BEM", "SERVER", "R. SARPRAS",
   "KOPERASI", "GUDANG KOPERASI",
-  "PERPUSTAKAAN", "R. YAYASAN",
+  "R. DOSEN", "R. BD", "PERPUSTAKAAN",
   "R. KPI", "R. MTK", "R. PAI",
-  "R. BD", "PONDOK PUTRI"
+  "R. YAYASAN", "PONDOK PUTRI"
 ];
 
 const SESSION_KEY = "ka_mhs_token";
@@ -87,7 +87,7 @@ function startSessionTimer() {
   updateTimerText();
   sessionTimer = setInterval(() => {
     if (Date.now() >= expiresAt) {
-      autoLogout("Sesi 60 menit berakhir. Silakan masuk kembali.");
+      autoLogout("Sesi 10 menit berakhir. Silakan masuk kembali.");
       return;
     }
     updateTimerText();
@@ -141,7 +141,7 @@ async function doLoginGate() {
     if (!res.ok) throw new Error(data.error || "Gagal masuk");
     token = data.token;
     namaUser = data.nama;
-    expiresAt = data.expiresAt || (Date.now() + 60 * 60 * 1000);
+    expiresAt = data.expiresAt || (Date.now() + 10 * 60 * 1000);
     localStorage.setItem(SESSION_KEY, token);
     localStorage.setItem(NAME_KEY, namaUser);
     localStorage.setItem(EXPIRES_KEY, String(expiresAt));
@@ -164,7 +164,7 @@ async function logoutUser() {
 function renderAuth() {
   const area = el("topAuth");
   area.innerHTML = `
-    <span class="user-pill" id="sessionTimer">Sesi 60:00</span>
+    <span class="user-pill" id="sessionTimer">Sesi 10:00</span>
     <span class="user-pill">${escapeHtml(namaUser)}</span>
     <button class="btn-ghost" onclick="logoutUser()">Keluar</button>
   `;
@@ -433,10 +433,10 @@ function roomHeatClass(count) {
   return "heat-1";
 }
 
-function roomHTML(name, floorCls, extraCls, lokasiMap, staticRoom) {
-  const cnt = (!staticRoom && lokasiMap[name]) ? lokasiMap[name] : 0;
-  const cls = `room ${floorCls || ""} ${extraCls || ""} ${staticRoom ? "static" : roomHeatClass(cnt)}`;
-  if (staticRoom) {
+function makeRoom(name, flCls, extraCls, L, isStatic) {
+  const cnt = (!isStatic && L[name]) ? L[name] : 0;
+  const cls = `room ${flCls || ""} ${extraCls || ""} ${isStatic ? "static" : roomHeatClass(cnt)}`;
+  if (isStatic) {
     return `<div class="${cls}"><span>${escapeHtml(name)}</span></div>`;
   }
   return `<button type="button" class="${cls}" onclick="filterByRoom('${escapeHtml(name)}')">
@@ -451,99 +451,123 @@ function renderMap() {
   const L = (statsCache && statsCache.lokasiKampus1) || {};
 
   grid.innerHTML = `
-    <div class="map-title-row">
-      <span>Denah Lokasi Ruang Kelas — Universitas Komputama (Kampus 1)</span>
-      <span style="font-size:11px;color:var(--muted);font-weight:500">Semester Ganjil 2026/2027</span>
+    <!-- BAGIAN ATAS: GEDUNG UTAMA 4 LANTAI + TANGGA + MASUK -->
+    <div class="map-top-grid">
+      ${makeRoom("MASUK", "", "vertical span-row4", L, true)}
+      ${makeRoom("R. Teori 1 (1 TIA)", "fl-4", "", L)}
+      ${makeRoom("R. Teori 2 (1 TEKIN)", "fl-4", "", L)}
+      ${makeRoom("TANGGA", "", "vertical span-row4", L, true)}
+      ${makeRoom("R. Teori 3 / PODCAST", "fl-4", "", L)}
+      ${makeRoom("R. Teori 4 (3 SIA)", "fl-4", "", L)}
+
+      ${makeRoom("R. LAB 1", "fl-3", "", L)}
+      ${makeRoom("R. DOSEN (Utara)", "fl-3", "", L)}
+      ${makeRoom("R. FAKULTAS S&T", "fl-3", "", L)}
+      ${makeRoom("R. Teori 5 (5 TIA)", "fl-3", "", L)}
+
+      ${makeRoom("R. LEMBAGA", "fl-2", "", L)}
+      ${makeRoom("R. ADMINISTRASI", "fl-2", "", L)}
+      ${makeRoom("R. FAKULTAS A.I & P.S", "fl-2", "", L)}
+      ${makeRoom("R. DOSEN (Tengah)", "fl-2", "", L)}
+
+      ${makeRoom("R. LAB 2", "fl-1", "", L)}
+      ${makeRoom("R. RAPAT", "fl-1", "", L)}
+      ${makeRoom("R. WAREK", "fl-1", "", L)}
+      ${makeRoom("R. REKTOR", "fl-1", "", L)}
+
+      <div></div><div></div><div></div><div></div>
+      <div></div>
+      ${makeRoom("TOILET / WC (Utara)", "fl-wc", "", L)}
     </div>
 
-    <!-- BLOK UTAMA (4 baris ruang kelas + tangga) -->
-    <div class="plan-section plan-top-grid">
-      ${roomHTML("MASUK", "fl-pub", "vertical", L, true)}
-      <div class="plan-stack" style="grid-column: span 2; gap:6px">
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. Teori 1 (1 TIA)", "fl-4", "", L)}
-          ${roomHTML("R. Teori 2 (1 TEKIN)", "fl-4", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. LAB 1", "fl-3", "", L)}
-          ${roomHTML("R. DOSEN (Tengah)", "fl-3", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. LEMBAGA", "fl-2", "", L)}
-          ${roomHTML("R. ADMINISTRASI", "fl-2", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. LAB 2", "fl-1", "", L)}
-          ${roomHTML("R. RAPAT", "fl-1", "", L)}
-        </div>
+    <!-- BAGIAN TENGAH: PARKIR/AULA/MUSHOLA + SAYAP TIMUR -->
+    <div class="map-mid-grid">
+      <div class="map-mid-left">
+        <div class="parkir">${makeRoom("PARKIR", "", "", L)}</div>
+        <div class="aula">${makeRoom("AULA", "", "", L)}</div>
+        <div class="mushola">${makeRoom("MUSHOLA", "", "", L)}</div>
       </div>
-      ${roomHTML("TANGGA", "fl-pub", "vertical", L, true)}
-      <div class="plan-stack" style="grid-column: span 2; gap:6px">
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. Teori 3 PODCAST", "fl-4", "", L)}
-          ${roomHTML("R. Teori 4 (3 SIA)", "fl-4", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. FAKULTAS S&T", "fl-3", "", L)}
-          ${roomHTML("R. Teori 5 (5 TIA)", "fl-3", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. FAKULTAS A.I & P.S", "fl-2", "", L)}
-          ${roomHTML("R. DOSEN (Timur)", "fl-2", "", L)}
-        </div>
-        <div class="plan-row" style="grid-template-columns:1fr 1fr">
-          ${roomHTML("R. WAREK", "fl-1", "", L)}
-          ${roomHTML("R. REKTOR", "fl-1", "", L)}
-        </div>
-      </div>
-      <div style="grid-column: span 4"></div>
-      <div style="grid-column: span 6"></div>
-      ${roomHTML("TOILET / WC (Utara)", "fl-wc", "", L)}
-    </div>
-
-    <!-- BLOK TENGAH (Parkir, Aula, Mushola, UKM, Server, Koperasi) -->
-    <div class="plan-section plan-mid-grid">
-      <div class="plan-stack">
-        ${roomHTML("PARKIR", "fl-pub", "", L)}
-        ${roomHTML("MUSHOLA", "fl-pub", "", L)}
-      </div>
-      <div class="plan-stack">
-        ${roomHTML("AULA", "fl-pub", "", L)}
-      </div>
-      <div class="plan-stack">
-        ${roomHTML("R. UKM & BEM", "fl-1", "", L)}
-        ${roomHTML("SERVER", "fl-1", "", L)}
-        ${roomHTML("TOILET / WC (Timur)", "fl-wc", "", L)}
-        ${roomHTML("R. SARPRAS", "fl-1", "", L)}
-        ${roomHTML("KOPERASI", "fl-1", "", L)}
-        ${roomHTML("GUDANG KOPERASI", "fl-1", "", L)}
-        ${roomHTML("TOILET / WC (Barat)", "fl-wc", "", L)}
+      <div></div>
+      <div class="map-right-wing">
+        ${makeRoom("R. UKM & BEM", "fl-1", "", L)}
+        ${makeRoom("SERVER", "fl-1", "", L)}
+        ${makeRoom("TOILET / WC (Timur)", "fl-wc", "", L)}
+        ${makeRoom("R. SARPRAS", "fl-1", "", L)}
+        ${makeRoom("KOPERASI", "fl-1", "", L)}
+        ${makeRoom("GUDANG KOPERASI", "fl-1", "", L)}
+        ${makeRoom("TOILET / WC (Barat)", "fl-wc", "", L)}
       </div>
     </div>
 
-    <!-- BLOK BAWAH (Perpustakaan, Lab 3, BD, KPI/MTK/PAI, Yayasan, Teori 6, Teori 8, Pondok Putri) -->
-    <div class="plan-section plan-bottom-grid">
-      <div class="plan-stack">
-        ${roomHTML("R. DOSEN (Selatan)", "fl-3", "", L)}
-        ${roomHTML("R. BD", "fl-3", "", L)}
+    <!-- BAGIAN BAWAH: LEGENDA + BLOK SELATAN -->
+    <div class="map-bottom-grid">
+      <div class="legend-box">
+        <div>
+          <div style="font-weight:700;margin-bottom:4px">Lantai</div>
+          <div class="legend-item"><span class="leg-sq leg-4"></span>Lantai 4</div>
+          <div class="legend-item"><span class="leg-sq leg-3"></span>Lantai 3</div>
+          <div class="legend-item"><span class="leg-sq leg-2"></span>Lantai 2</div>
+          <div class="legend-item"><span class="leg-sq leg-1"></span>Lantai 1</div>
+          <div class="legend-item"><span class="leg-sq leg-wc"></span>Toilet / WC</div>
+        </div>
+        <div class="compass">
+          <div>U</div>
+          <div class="compass-circle">&#9650;</div>
+        </div>
       </div>
-      <div class="plan-stack">
-        ${roomHTML("PERPUSTAKAAN", "fl-2", "", L)}
-        ${roomHTML("LAB 3", "fl-2", "", L)}
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${makeRoom("R. DOSEN", "fl-3", "", L)}
+        <div style="flex:1"></div>
+        ${makeRoom("R. BD", "fl-3", "", L)}
       </div>
-      <div class="plan-stack">
-        ${roomHTML("R. KPI", "fl-3", "", L)}
-        ${roomHTML("R. MTK", "fl-3", "", L)}
-        ${roomHTML("R. PAI", "fl-3", "", L)}
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${makeRoom("PERPUSTAKAAN", "fl-2", "", L)}
+        <div style="flex:1"></div>
+        ${makeRoom("LAB 3", "fl-2", "", L)}
       </div>
-      <div class="plan-stack">
-        ${roomHTML("R. YAYASAN", "fl-1", "", L)}
-        ${roomHTML("R. Teori 6", "fl-4", "", L)}
-        ${roomHTML("R. Teori 8 (5 SI A)", "fl-2", "", L)}
-        ${roomHTML("PONDOK PUTRI", "fl-1", "", L)}
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${makeRoom("R. YAYASAN", "fl-1", "", L)}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${makeRoom("R. KPI", "fl-3", "", L)}
+            ${makeRoom("R. MTK", "fl-3", "", L)}
+            ${makeRoom("R. PAI", "fl-3", "", L)}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${makeRoom("R. Teori 6", "fl-4", "", L)}
+            ${makeRoom("R. Teori 8 (5 SI A)", "fl-2", "", L)}
+          </div>
+        </div>
+        ${makeRoom("PONDOK PUTRI", "fl-1", "", L)}
       </div>
     </div>
   `;
+
+  renderZoneRank(L);
+}
+
+function renderZoneRank(L) {
+  const rankBox = el("zoneRank");
+  if (!rankBox) return;
+  const sum = (arr) => arr.reduce((a, k) => a + (L[k] || 0), 0);
+  const zones = [
+    { nama: "Sayap Timur (UKM, Server & Sarpras)", rooms: ["R. UKM & BEM", "SERVER", "R. SARPRAS", "KOPERASI", "GUDANG KOPERASI"] },
+    { nama: "Blok Selatan (Perpustakaan & Lab 3)", rooms: ["PERPUSTAKAAN", "LAB 3", "R. DOSEN", "R. BD"] },
+    { nama: "Gedung Utama Lt. 1–2 (Rektorat & Admin)", rooms: ["R. LEMBAGA", "R. ADMINISTRASI", "R. FAKULTAS A.I & P.S", "R. DOSEN (Tengah)", "R. LAB 2", "R. RAPAT", "R. WAREK", "R. REKTOR"] },
+    { nama: "Gedung Utama Lt. 3–4 (Ruang Teori & Lab 1)", rooms: ["R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. LAB 1", "R. DOSEN (Utara)", "R. FAKULTAS S&T", "R. Teori 3 / PODCAST", "R. Teori 4 (3 SIA)", "R. Teori 5 (5 TIA)"] },
+    { nama: "Area Tengah (Aula, Parkir & Mushola)", rooms: ["PARKIR", "AULA", "MUSHOLA"] },
+    { nama: "Blok Tenggara (Pondok Putri & Ruang Kelas)", rooms: ["R. YAYASAN", "R. KPI", "R. MTK", "R. PAI", "R. Teori 6", "R. Teori 8 (5 SI A)", "PONDOK PUTRI"] }
+  ].map(z => ({ ...z, count: sum(z.rooms) }));
+
+  rankBox.innerHTML = zones.map(z => `
+    <div class="zone-rank-row" onclick="filterByRoom('${escapeHtml(z.rooms[0])}')">
+      <span>${escapeHtml(z.nama)}</span>
+      <strong>${z.count} tiket aktif</strong>
+    </div>
+  `).join("");
 }
 
 function switchMap(num) {
