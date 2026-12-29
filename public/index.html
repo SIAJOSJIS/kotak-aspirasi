@@ -1,304 +1,208 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kotak Aspirasi — Universitas Komputama</title>
+  <script>
+    try {
+      var t = localStorage.getItem("ka_theme");
+      document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+    } catch (e) {}
+  </script>
   <style>
+    :root, html[data-theme="light"] {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-2: #f0eee8;
+      --text: #14181f;
+      --text-2: #4b5563;
+      --muted: #6b7280;
+      --border: #dedbd2;
+      --border-strong: #c7c3b8;
+      --accent: #1b4332;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(27, 67, 50, 0.08);
+      --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -18px rgba(0,0,0,.18);
+    }
+    html[data-theme="dark"] {
+      --bg: #0b0d10;
+      --surface: #12151a;
+      --surface-2: #191d24;
+      --text: #f3f4f6;
+      --text-2: #b6bec9;
+      --muted: #7d8794;
+      --border: #232832;
+      --border-strong: #343b48;
+      --accent: #34d399;
+      --accent-fg: #052e16;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.7);
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      min-height: 100vh;
       font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
-      line-height: 1.55;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 64px; }
-    header {
+    .topbar {
+      max-width: 960px; width: 100%; margin: 0 auto;
+      padding: 20px 20px 0;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 0 20px;
-      border-bottom: 1px solid #e2e8f0;
-      margin-bottom: 24px;
     }
-    header h1 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
-    header h1 span { color: #64748b; font-weight: 400; margin-left: 8px; font-size: 13px; }
-    .btn {
-      background: #0f172a; color: #fff; border: 0; padding: 9px 16px;
-      border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px;
-      transition: opacity .15s;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 6px;
+      background: var(--accent); color: var(--accent-fg);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
+      letter-spacing: -0.02em;
     }
-    .btn:hover { opacity: .85; }
-    .btn:disabled { opacity: .4; cursor: not-allowed; }
-    .btn-ghost {
-      background: transparent; color: #475569; border: 1px solid #cbd5e1;
-      padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
-      cursor: pointer;
+    .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .theme-switch {
+      display: inline-flex; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 6px; padding: 2px;
     }
-    .btn-ghost:hover { background: #f1f5f9; }
-    .card {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 20px; margin-bottom: 16px;
+    .theme-switch button {
+      border: 0; background: transparent; color: var(--text-2);
+      font-size: 12px; font-weight: 600; padding: 5px 10px;
+      border-radius: 4px; cursor: pointer;
     }
-    .section-title { font-size: 14px; font-weight: 700; margin: 0 0 14px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 5px; }
-    .field input, .field select, .field textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
-      border-radius: 6px; font-size: 14px; font-family: inherit; color: #0f172a;
-      background: #fff;
+    .theme-switch button.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,.08);
     }
-    .field input:focus, .field select:focus, .field textarea:focus {
-      outline: none; border-color: #0f172a;
+    main {
+      flex: 1; max-width: 960px; width: 100%; margin: 0 auto;
+      padding: 48px 20px 64px;
+      display: flex; flex-direction: column; justify-content: center;
     }
-    .field textarea { resize: vertical; min-height: 100px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
-    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
-    .tab {
-      padding: 9px 14px; border: 0; background: transparent; cursor: pointer;
-      font-size: 13px; font-weight: 500; color: #64748b;
-      border-bottom: 2px solid transparent; margin-bottom: -1px;
+    .hero { max-width: 620px; margin-bottom: 36px; }
+    .eyebrow {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.12em; color: var(--accent); margin-bottom: 10px;
     }
-    .tab.active { color: #0f172a; border-bottom-color: #0f172a; font-weight: 600; }
-    .item-head {
-      display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
-      font-size: 12px; color: #64748b; margin-bottom: 8px;
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 4.5vw, 44px);
+      line-height: 1.12; margin: 0 0 12px; font-weight: 700;
+      letter-spacing: -0.02em;
     }
-    .item-kampus { font-weight: 600; color: #0f172a; }
-    .item-status {
-      margin-left: auto; font-size: 11px; font-weight: 600; color: #475569;
-      border: 1px solid #e2e8f0; padding: 2px 7px; border-radius: 4px;
+    .lead { color: var(--text-2); font-size: 15px; line-height: 1.6; margin: 0; }
+    .cards {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
     }
-    .aspirasi h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.4; }
-    .aspirasi p { margin: 0 0 14px; color: #334155; font-size: 14px; white-space: pre-wrap; }
-    .item-foot {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-top: 12px; border-top: 1px solid #f1f5f9;
-      font-size: 12px; color: #94a3b8;
+    @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+    .choice {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 24px; text-decoration: none;
+      color: inherit; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: var(--shadow); transition: border-color .15s, transform .15s;
     }
-    .error { color: #dc2626; font-size: 12px; margin-top: 8px; }
-    .hidden { display: none; }
-    .user-line { font-size: 13px; color: #475569; margin-right: 10px; }
-    .empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 32px 0; }
+    .choice:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .choice-head { display: flex; align-items: center; justify-content: space-between; }
+    .choice-tag {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+    }
+    .choice-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--surface-2); color: var(--text);
+      display: grid; place-items: center;
+    }
+    .choice h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .choice p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.55; flex: 1; }
+    .choice-cta {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 700; color: var(--accent);
+    }
+    .choice.primary {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, var(--surface) 0%, var(--accent-soft) 100%);
+    }
+    .choice.primary .choice-cta {
+      background: var(--accent); color: var(--accent-fg);
+      padding: 8px 12px; border-radius: 6px; width: fit-content;
+    }
+    footer {
+      max-width: 960px; width: 100%; margin: 0 auto;
+      padding: 0 20px 24px; font-size: 12px; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>Kotak Aspirasi <span>Universitas Komputama</span></h1>
-      <div id="authArea"></div>
-    </header>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">KA</div>
+      <div>
+        <div class="brand-name">Kotak Aspirasi</div>
+        <div class="brand-sub">Universitas Komputama</div>
+      </div>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Tema tampilan">
+      <button type="button" data-theme-btn="light" class="active">Putih</button>
+      <button type="button" data-theme-btn="dark">Hitam</button>
+    </div>
+  </header>
 
-    <div id="loginBox" class="card">
-      <h2 class="section-title">Masuk Mahasiswa</h2>
-      <div class="field">
-        <label for="inNim">NIM</label>
-        <input id="inNim" placeholder="235720001" autocomplete="username">
-      </div>
-      <div class="field">
-        <label for="inNama">Nama Lengkap</label>
-        <input id="inNama" placeholder="Sesuai data kampus" autocomplete="name">
-      </div>
-      <button class="btn" onclick="doLogin()">Masuk</button>
-      <div id="loginErr" class="error hidden"></div>
+  <main>
+    <div class="hero">
+      <div class="eyebrow">Sistem Aspirasi Mahasiswa · 3 Kampus</div>
+      <h1>Kanal resmi suara mahasiswa Universitas Komputama.</h1>
+      <p class="lead">Sampaikan keluhan fasilitas, akademik, parkir, layanan, atau kantin. Identitas pelapor disembunyikan dari publik, setiap laporan bisa dilacak, dan balasan pengelola tampil langsung di kartu aspirasi.</p>
     </div>
 
-    <div id="kirimBox" class="card hidden">
-      <h2 class="section-title">Kirim Aspirasi</h2>
-      <div class="row">
-        <div class="field">
-          <label for="inKampus">Kampus</label>
-          <select id="inKampus">
-            <option value="">Pilih kampus</option>
-            <option value="A">Kampus A</option>
-            <option value="B">Kampus B</option>
-            <option value="C">Kampus C</option>
-          </select>
+    <div class="cards">
+      <a class="choice primary" href="/app.html">
+        <div class="choice-head">
+          <span class="choice-tag">Akses Publik &amp; Mahasiswa</span>
+          <span class="choice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+          </span>
         </div>
-        <div class="field">
-          <label for="inKategori">Kategori</label>
-          <select id="inKategori">
-            <option value="Fasilitas">Fasilitas</option>
-            <option value="Akademik">Akademik</option>
-            <option value="Parkir Kampus">Parkir Kampus</option>
-            <option value="Layanan Mahasiswa">Layanan Mahasiswa</option>
-            <option value="Kantin">Kantin</option>
-          </select>
+        <h2>Masuk sebagai Mahasiswa</h2>
+        <p>Baca aliran aspirasi, kirim laporan baru dengan NIM dan nama, dukung laporan lain, lacak kode tiket, lihat denah Kampus 1, dan cek panduan biro.</p>
+        <span class="choice-cta">Buka Aplikasi Mahasiswa &rarr;</span>
+      </a>
+
+      <a class="choice" href="/admin.html">
+        <div class="choice-head">
+          <span class="choice-tag">Pengelola Terverifikasi</span>
+          <span class="choice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
         </div>
-      </div>
-      <div class="field">
-        <label for="inJudul">Judul</label>
-        <input id="inJudul" maxlength="100" placeholder="Minimal 5 karakter">
-      </div>
-      <div class="field">
-        <label for="inIsi">Isi</label>
-        <textarea id="inIsi" maxlength="500" placeholder="Jelaskan masalah atau usulan secara rinci (minimal 10 karakter)"></textarea>
-      </div>
-      <button class="btn" onclick="kirimAspirasi()">Kirim</button>
-      <div id="kirimErr" class="error hidden"></div>
+        <h2>Masuk sebagai Admin</h2>
+        <p>Panel khusus pengelola BEM untuk membaca aspirasi masuk, membalas laporan, memperbarui status penanganan, dan memantau sebaran per kampus.</p>
+        <span class="choice-cta">Buka Panel Admin &rarr;</span>
+      </a>
     </div>
+  </main>
 
-    <div class="tabs" id="kampusTabs">
-      <button class="tab active" data-k="">Semua</button>
-      <button class="tab" data-k="A">Kampus A</button>
-      <button class="tab" data-k="B">Kampus B</button>
-      <button class="tab" data-k="C">Kampus C</button>
-    </div>
-
-    <div id="feed"></div>
-  </div>
+  <footer>
+    <span>Kotak Aspirasi · Universitas Komputama</span>
+    <span>Kampus 1 · Kampus 2 · Kampus 3</span>
+  </footer>
 
   <script>
-    const API = "/api";
-    let token = localStorage.getItem("ka_token") || "";
-    let namaUser = localStorage.getItem("ka_nama") || "";
-    let filterKampus = "";
-
-    function el(id) { return document.getElementById(id); }
-
-    function renderAuth() {
-      const area = el("authArea");
-      if (token) {
-        area.innerHTML = `<span class="user-line">${escapeHtml(namaUser)}</span>
-          <button class="btn-ghost" onclick="logout()">Keluar</button>`;
-        el("loginBox").classList.add("hidden");
-        el("kirimBox").classList.remove("hidden");
-      } else {
-        area.innerHTML = "";
-        el("loginBox").classList.remove("hidden");
-        el("kirimBox").classList.add("hidden");
-      }
-    }
-
-    async function doLogin() {
-      const nim = el("inNim").value.trim();
-      const nama = el("inNama").value.trim();
-      el("loginErr").classList.add("hidden");
-      try {
-        const res = await fetch(API + "/login", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ nim, nama })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Gagal login");
-        token = data.token;
-        namaUser = data.nama;
-        localStorage.setItem("ka_token", token);
-        localStorage.setItem("ka_nama", namaUser);
-        renderAuth();
-        loadFeed();
-      } catch (e) {
-        el("loginErr").textContent = e.message;
-        el("loginErr").classList.remove("hidden");
-      }
-    }
-
-    function logout() {
-      token = ""; namaUser = "";
-      localStorage.removeItem("ka_token");
-      localStorage.removeItem("ka_nama");
-      renderAuth();
-    }
-
-    async function kirimAspirasi() {
-      el("kirimErr").classList.add("hidden");
-      const payload = {
-        kampus: el("inKampus").value,
-        kategori: el("inKategori").value,
-        judul: el("inJudul").value.trim(),
-        isi: el("inIsi").value.trim()
-      };
-      try {
-        const res = await fetch(API + "/aspirasi", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "authorization": "Bearer " + token
-          },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Gagal kirim");
-        el("inJudul").value = "";
-        el("inIsi").value = "";
-        loadFeed();
-      } catch (e) {
-        el("kirimErr").textContent = e.message;
-        el("kirimErr").classList.remove("hidden");
-      }
-    }
-
-    function waktuRelatif(ts) {
-      const s = Math.floor((Date.now() - ts) / 1000);
-      if (s < 60) return "baru saja";
-      const m = Math.floor(s / 60);
-      if (m < 60) return m + " menit lalu";
-      const h = Math.floor(m / 60);
-      if (h < 24) return h + " jam lalu";
-      return Math.floor(h / 24) + " hari lalu";
-    }
-
-    async function loadFeed() {
-      const url = API + "/aspirasi" + (filterKampus ? "?kampus=" + filterKampus : "");
-      const res = await fetch(url);
-      const data = await res.json();
-      const list = data.aspirasi || [];
-      const feed = el("feed");
-      if (!list.length) {
-        feed.innerHTML = `<div class="card empty">Belum ada aspirasi.</div>`;
-        return;
-      }
-      feed.innerHTML = list.map(a => `
-        <article class="card aspirasi">
-          <div class="item-head">
-            <span class="item-kampus">Kampus ${a.kampus}</span>
-            <span>${escapeHtml(a.kategori)}</span>
-            <span>${waktuRelatif(a.created_at)}</span>
-            <span class="item-status">${escapeHtml(a.status)}</span>
-          </div>
-          <h3>${escapeHtml(a.judul)}</h3>
-          <p>${escapeHtml(a.isi)}</p>
-          <div class="item-foot">
-            <span>Anonim</span>
-            <button class="btn-ghost" onclick="dukung('${a.id}', this)">Saya juga mengalami (${a.dukungan})</button>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    async function dukung(id, btn) {
-      if (!token) { alert("Silakan login dulu."); return; }
-      const res = await fetch(API + "/aspirasi/" + id + "/dukungan", {
-        method: "POST",
-        headers: { "authorization": "Bearer " + token }
+    function applyTheme(name) {
+      const th = name === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", th);
+      try { localStorage.setItem("ka_theme", th); } catch (e) {}
+      document.querySelectorAll("[data-theme-btn]").forEach(b => {
+        b.classList.toggle("active", b.dataset.themeBtn === th);
       });
-      const data = await res.json();
-      if (res.ok) {
-        btn.textContent = "Saya juga mengalami (" + data.dukungan + ")";
-      } else {
-        alert(data.error || "Gagal");
-      }
     }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({
-        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-      }[c]));
-    }
-
-    document.querySelectorAll("#kampusTabs .tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#kampusTabs .tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        filterKampus = btn.dataset.k;
-        loadFeed();
-      });
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
     });
-
-    renderAuth();
-    loadFeed();
+    applyTheme(document.documentElement.getAttribute("data-theme") || "light");
   </script>
 </body>
 </html>
