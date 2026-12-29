@@ -149,7 +149,11 @@ async function loadList() {
   const box = el("listBox");
   box.innerHTML = `<div class="card empty">Memuat...</div>`;
   try {
-    const data = await fetch(API + "/aspirasi?" + params.toString()).then(r => r.json());
+    const res = await fetch(API + "/aspirasi?" + params.toString(), {
+      headers: { "authorization": "Bearer " + token }
+    });
+    if (res.status === 401) { adminLogout(); return; }
+    const data = await res.json();
     const list = data.aspirasi || [];
     if (!list.length) {
       box.innerHTML = `<div class="card empty">Tidak ada aspirasi pada filter ini.</div>`;
@@ -179,6 +183,10 @@ function renderAdminCard(a) {
     </div>
   `).join("");
 
+  const pelaporText = a.pelapor_nim
+    ? `${escapeHtml(a.pelapor_nim)}${a.pelapor_nama ? " — " + escapeHtml(a.pelapor_nama) : ""}`
+    : `<span style="color:var(--muted)">Tidak tercatat (data sebelum update)</span>`;
+
   return `
     <article class="card" style="margin-bottom:12px">
       <div class="asp-head">
@@ -192,6 +200,9 @@ function renderAdminCard(a) {
       </div>
       <h3 class="asp-title">${escapeHtml(a.judul)}</h3>
       <p class="asp-isi">${escapeHtml(a.isi)}</p>
+      <div style="font-size:12px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:10px">
+        <strong>Pelapor (khusus admin):</strong> ${pelaporText}
+      </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
         Dukungan mahasiswa: <strong>${a.dukungan || 0}</strong>
       </div>
