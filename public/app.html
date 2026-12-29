@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kotak Aspirasi Mahasiswa</title>
+  <title>Kotak Aspirasi — Aplikasi Mahasiswa</title>
   <script>
     try {
       var t = localStorage.getItem("ka_theme");
@@ -23,10 +23,10 @@
         </div>
       </div>
       <h1 class="gate-title">Masuk Mahasiswa</h1>
-      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus</p>
+      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 10 menit dan identitasmu tidak ditampilkan di publik.</p>
       <div class="field">
         <label for="gLogin">NIM atau Nama Lengkap</label>
-        <input id="gLogin" placeholder="Contoh: 6335823 atau Ahmad Temola" autocomplete="username">
+        <input id="gLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
       </div>
       <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
       <div id="gateErr" class="err hidden"></div>
@@ -85,9 +85,6 @@
         <div class="theme-switch" role="group" aria-label="Tema">
           <button type="button" data-theme-btn="light" class="active">Putih</button>
           <button type="button" data-theme-btn="dark">Hitam</button>
-        </div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.4">
-          Data tersimpan di Cloudflare D1.<br>Kampus 1 · 2 · 3
         </div>
       </div>
     </aside>
@@ -219,7 +216,7 @@
             <p class="section-sub" style="margin-bottom:14px">Gunakan NIM atau nama lengkap sesuai data kampus Universitas Komputama.</p>
             <div class="field">
               <label for="lLogin">NIM atau Nama Lengkap</label>
-              <input id="lLogin" placeholder="Contoh: 235720001 atau Fitri Rahmawati" autocomplete="username">
+              <input id="lLogin" placeholder="Contoh: 23697393 atau Ahmad Temola" autocomplete="username">
             </div>
             <button class="btn" onclick="doLoginGate()">Masuk</button>
             <div id="loginErr" class="err hidden"></div>
@@ -301,8 +298,8 @@
         <section id="view-map" class="view">
           <div class="section-head">
             <div>
-              <h1 class="section-title">Denah Kampus</h1>
-              <p class="section-sub">Peta sebaran aspirasi aktif. Klik ruangan untuk melihat laporan di lokasi tersebut.</p>
+              <h1 class="section-title">Denah Kampus Universitas Komputama</h1>
+              <p class="section-sub">Pilih ruang untuk melihat ringkasan aspirasi aktif.</p>
             </div>
             <div class="tab-group">
               <button class="tab-btn active" data-map="1" onclick="switchMap('1')">Kampus 1</button>
@@ -312,18 +309,13 @@
           </div>
 
           <div id="map1Wrap">
-            <div class="map-toolbar">
-              <div class="legend">
-                <span><i class="leg-dot" style="background:rgba(242,142,67,.35);border-color:#f28e43"></i>Lantai 4</span>
-                <span><i class="leg-dot" style="background:rgba(86,163,217,.35);border-color:#56a3d9"></i>Lantai 3</span>
-                <span><i class="leg-dot" style="background:rgba(140,193,104,.35);border-color:#8cc168"></i>Lantai 2</span>
-                <span><i class="leg-dot" style="background:rgba(142,100,166,.35);border-color:#8e64a6"></i>Lantai 1</span>
-                <span><i class="leg-dot" style="background:rgba(247,230,60,.45);border-color:#d4c21a"></i>Toilet/WC</span>
-              </div>
-              <span style="font-size:12px;color:var(--muted)">Garis tebal = ada aspirasi aktif</span>
+            <div class="map-shell">
+              <div class="map-canvas" id="floorGrid"></div>
             </div>
-            <div class="floorplan-wrap">
-              <div class="plan-sheet" id="floorGrid"></div>
+            <div class="card zone-rank-card">
+              <h3 class="section-title" style="margin-bottom:2px">Peringkat Zona</h3>
+              <p class="section-sub" style="margin-bottom:8px">Klik zona untuk melihat laporan di area tersebut.</p>
+              <div class="zone-rank-list" id="zoneRank"></div>
             </div>
           </div>
 
