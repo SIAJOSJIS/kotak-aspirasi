@@ -127,6 +127,8 @@ button, input, select, textarea { font-family: inherit; }
   border-radius: 8px; padding: 18px; box-shadow: var(--shadow);
 }
 .card + .card { margin-top: 14px; }
+.grid-3 .card, .grid-2 .card { margin-top: 0; }
+
 .btn {
   background: var(--accent); color: var(--accent-fg);
   border: 0; border-radius: 6px; padding: 8px 14px;
