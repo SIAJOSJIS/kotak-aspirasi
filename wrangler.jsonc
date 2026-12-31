@@ -6,9 +6,6 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
-  "vars": {
-    "SESSION_SECRET": "komputama-rahasia-ganti-ini-nanti"
-  },
   "d1_databases": [
     {
       "binding": "DB",
