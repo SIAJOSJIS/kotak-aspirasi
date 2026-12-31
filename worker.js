@@ -66,6 +66,8 @@ function bearerToken(request) {
   return auth.replace(/^Bearer\s+/i, "").trim();
 }
 
+const FOTO_KEY = (id) => `foto/${id}.jpg`;
+
 async function getStudentSession(request, env) {
   const token = bearerToken(request);
   if (!token) return null;
@@ -350,27 +352,49 @@ export default {
         }
 
         const now = Date.now();
+        const fotoBase64 = foto ? foto.split(",")[1] : "";
         let id = "";
         let inserted = false;
 
         for (let attempt = 0; attempt < 5; attempt++) {
           id = makeTicketId(kampus);
+
+          let storedInR2 = false;
+          if (fotoBase64 && env.FOTO_BUCKET) {
+            try {
+              const bin = atob(fotoBase64);
+              const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+              await env.FOTO_BUCKET.put(FOTO_KEY(id), bytes, {
+                httpMetadata: { contentType: "image/jpeg" },
+              });
+              storedInR2 = true;
+            } catch (e) {
+              console.error("R2 put error:", e);
+            }
+          }
+
           const queries = [
             env.DB.prepare(
               `INSERT INTO aspirasi (id, kampus, lokasi, judul, isi, kategori, urgensi, status, nim_hash, pelapor_nim, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, ?, ?)`
             ).bind(id, kampus, lokasi, judul, isi, kategori, urgensi, sess.nim_hash, sess.nim || "", now, now),
           ];
-          if (foto) {
+
+          if (fotoBase64) {
+            const dataCol = storedInR2 ? "" : fotoBase64;
             queries.push(env.DB.prepare(
               "INSERT INTO aspirasi_foto (aspirasi_id, data, created_at) VALUES (?, ?, ?)"
-            ).bind(id, foto.split(",")[1], now));
+            ).bind(id, dataCol, now));
           }
+
           try {
             await env.DB.batch(queries);
             inserted = true;
             break;
           } catch (e) {
+            if (storedInR2) {
+              try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (_) {}
+            }
             if (!String(e && e.message || e).includes("UNIQUE")) throw e;
           }
         }
@@ -397,12 +421,29 @@ export default {
         return json({ aspirasi: row });
       }
 
-      // ===== FOTO BUKTI =====
+      // ===== FOTO BUKTI (R2 dulu, fallback D1) =====
       const fotoMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/foto$/);
       if (fotoMatch && method === "GET") {
+        const id = fotoMatch[1];
+        if (env.FOTO_BUCKET) {
+          try {
+            const obj = await env.FOTO_BUCKET.get(FOTO_KEY(id));
+            if (obj) {
+              return new Response(obj.body, {
+                headers: {
+                  "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg",
+                  "x-content-type-options": "nosniff",
+                  "cache-control": "no-store",
+                },
+              });
+            }
+          } catch (e) {
+            console.error("R2 get error:", e);
+          }
+        }
         const row = await env.DB.prepare("SELECT data FROM aspirasi_foto WHERE aspirasi_id = ?")
-          .bind(fotoMatch[1]).first();
-        if (!row) return json({ error: "Foto tidak ditemukan." }, 404);
+          .bind(id).first();
+        if (!row || !row.data) return json({ error: "Foto tidak ditemukan." }, 404);
         return new Response(Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0)), {
           headers: { "content-type": "image/jpeg", "x-content-type-options": "nosniff", "cache-control": "no-store" },
         });
@@ -410,7 +451,11 @@ export default {
       if (fotoMatch && method === "DELETE") {
         const adm = await getAdminSession(request, env);
         if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
-        await env.DB.prepare("DELETE FROM aspirasi_foto WHERE aspirasi_id = ?").bind(fotoMatch[1]).run();
+        const id = fotoMatch[1];
+        if (env.FOTO_BUCKET) {
+          try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (e) {}
+        }
+        await env.DB.prepare("DELETE FROM aspirasi_foto WHERE aspirasi_id = ?").bind(id).run();
         return json({ ok: true });
       }
 
@@ -560,6 +605,10 @@ export default {
         const id = deleteAspMatch[1];
         const exists = await env.DB.prepare("SELECT id FROM aspirasi WHERE id = ?").bind(id).first();
         if (!exists) return json({ error: "Aspirasi tidak ditemukan." }, 404);
+
+        if (env.FOTO_BUCKET) {
+          try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (e) {}
+        }
 
         await env.DB.batch([
           env.DB.prepare("DELETE FROM balasan WHERE aspirasi_id = ?").bind(id),
