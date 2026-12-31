@@ -216,7 +216,7 @@ export default {
         return response;
       }
 
-      // ===== LIST ASPIRASI =====
+      // ===== LIST ASPIRASI (PAGINATION) =====
       if (path === "/api/aspirasi" && method === "GET") {
         const adm = await getAdminSession(request, env);
 
@@ -232,6 +232,11 @@ export default {
         const kategori = url.searchParams.get("kategori") || "";
         const urgensi = url.searchParams.get("urgensi") || "";
         const q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 50);
+
+        const limitRaw = parseInt(url.searchParams.get("limit") || "20", 10);
+        const offsetRaw = parseInt(url.searchParams.get("offset") || "0", 10);
+        const limit = Math.min(Math.max(Number.isFinite(limitRaw) ? limitRaw : 20, 1), 50);
+        const offset = Math.max(Number.isFinite(offsetRaw) ? offsetRaw : 0, 0);
 
         const conds = [];
         const params = [];
@@ -253,9 +258,9 @@ export default {
         }
 
         const where = conds.length ? " WHERE " + conds.join(" AND ") : "";
-        const order = url.searchParams.get("sort") === "darurat"
-          ? " ORDER BY CASE a.urgensi WHEN 'Darurat' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END, a.created_at DESC LIMIT 150"
-          : " ORDER BY a.created_at DESC LIMIT 150";
+        const orderBase = url.searchParams.get("sort") === "darurat"
+          ? " ORDER BY CASE a.urgensi WHEN 'Darurat' THEN 1 WHEN 'Sedang' THEN 2 ELSE 3 END, a.created_at DESC"
+          : " ORDER BY a.created_at DESC";
 
         const pelaporCol = adm ? "a.pelapor_nim" : "NULL AS pelapor_nim";
 
@@ -264,10 +269,13 @@ export default {
             ${pelaporCol},
             EXISTS(SELECT 1 FROM aspirasi_foto f WHERE f.aspirasi_id = a.id) AS ada_foto,
             (SELECT COUNT(*) FROM dukungan d WHERE d.aspirasi_id = a.id) AS dukungan
-           FROM aspirasi a${where}${order}`
-        ).bind(...params).all();
+           FROM aspirasi a${where}${orderBase} LIMIT ? OFFSET ?`
+        ).bind(...params, limit + 1, offset).all();
 
-        const list = results || [];
+        const rawList = results || [];
+        const hasMore = rawList.length > limit;
+        const list = hasMore ? rawList.slice(0, limit) : rawList;
+
         if (list.length) {
           const ids = list.map((x) => x.id);
           const placeholders = ids.map(() => "?").join(",");
@@ -302,7 +310,7 @@ export default {
           });
         }
 
-        const response = json({ aspirasi: list }, 200, adm ? "no-store" : "public, max-age=30");
+        const response = json({ aspirasi: list, hasMore }, 200, adm ? "no-store" : "public, max-age=30");
         if (!adm && cacheKey) ctx.waitUntil(cache.put(cacheKey, response.clone()));
         return response;
       }
