@@ -53,7 +53,7 @@ function showAdmin() {
 
 async function doAdminLogin() {
   el("admErr").classList.add("hidden");
-  const email = el("admEmail").value.trim();
+  const email = el("admEmail").value.trim().toLowerCase();
   const password = el("admPass").value;
   try {
     const res = await fetch(API + "/admin/login", {
@@ -75,7 +75,15 @@ async function doAdminLogin() {
   }
 }
 
-function adminLogout() {
+async function adminLogout() {
+  if (token) {
+    try {
+      await fetch(API + "/logout", {
+        method: "POST",
+        headers: { "authorization": "Bearer " + token }
+      });
+    } catch (e) {}
+  }
   token = ""; adminNama = "";
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(NAME_KEY);
@@ -114,7 +122,9 @@ async function verifyAdmin() {
 
 async function loadStats() {
   try {
-    const s = await fetch(API + "/stats").then(r => r.json());
+    const res = await fetch(API + "/stats");
+    if (!res.ok) return;
+    const s = await res.json();
     el("aTotal").textContent = s.total || 0;
     el("aOpen").textContent = s.open || 0;
     el("aDone").textContent = (s.status && s.status.Selesai) || 0;
@@ -154,6 +164,7 @@ async function loadList() {
     });
     if (res.status === 401) { adminLogout(); return; }
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal memuat daftar");
     const list = data.aspirasi || [];
     if (!list.length) {
       box.innerHTML = `<div class="card empty">Tidak ada aspirasi pada filter ini.</div>`;
@@ -200,7 +211,7 @@ function renderAdminCard(a) {
       </div>
       <h3 class="asp-title">${escapeHtml(a.judul)}</h3>
       <p class="asp-isi">${escapeHtml(a.isi)}</p>
-      ${a.ada_foto ? `<div style="margin-bottom:10px"><a href="${API}/aspirasi/${encodeURIComponent(a.id)}/foto" target="_blank"><img class="asp-foto" loading="lazy" alt="Foto bukti" src="${API}/aspirasi/${encodeURIComponent(a.id)}/foto"></a><button type="button" class="btn-danger" onclick="hapusFotoBukti('${escapeHtml(a.id)}')">Hapus foto</button></div>` : ""}
+      ${a.ada_foto ? `<div style="margin-bottom:10px"><a href="${API}/aspirasi/${encodeURIComponent(a.id)}/foto" target="_blank" rel="noopener noreferrer"><img class="asp-foto" loading="lazy" alt="Foto bukti" src="${API}/aspirasi/${encodeURIComponent(a.id)}/foto"></a><button type="button" class="btn-danger" onclick="hapusFotoBukti('${escapeHtml(a.id)}')">Hapus foto</button></div>` : ""}
       <div style="font-size:12px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:10px">
         <strong>Pelapor (khusus admin):</strong> ${pelaporText}
       </div>
@@ -253,6 +264,7 @@ async function hapusBalasan(id) {
   try {
     await adminFetch("/balasan/" + encodeURIComponent(id), { method: "DELETE" });
     loadList();
+    loadStats();
   } catch (e) { alert(e.message); }
 }
 
