@@ -263,6 +263,7 @@ function renderAdminCard(a) {
       <div class="admin-actions">
         <span style="font-size:11px;font-weight:700;color:var(--muted);align-self:center;margin-right:4px">Status:</span>
         ${statusBtns}
+        <button type="button" class="btn-danger" style="margin-left:auto" onclick="hapusAspirasi('${escapeHtml(a.id)}')">Hapus Tiket</button>
       </div>
       ${balasan.length ? `<div style="margin-top:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:6px">Balasan (${balasan.length})</div>${balasanHtml}</div>` : ""}
       <div class="reply-box">
@@ -315,6 +316,15 @@ async function hapusFotoBukti(id) {
   try {
     await adminFetch("/aspirasi/" + encodeURIComponent(id) + "/foto", { method: "DELETE" });
     loadList();
+  } catch (e) { alert(e.message); }
+}
+
+async function hapusAspirasi(id) {
+  if (!confirm("Hapus tiket " + id + " beserta balasan, dukungan, dan fotonya? Tindakan ini tidak bisa dibatalkan.")) return;
+  try {
+    await adminFetch("/aspirasi/" + encodeURIComponent(id), { method: "DELETE" });
+    loadList();
+    loadStats();
   } catch (e) { alert(e.message); }
 }
 
