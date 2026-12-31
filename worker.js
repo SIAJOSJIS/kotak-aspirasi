@@ -99,7 +99,7 @@ export default {
     const cache = caches.default;
 
     try {
-      // ===== LOGIN MAHASISWA (NIM atau Nama Lengkap) =====
+      // ===== LOGIN MAHASISWA =====
       if (path === "/api/login" && method === "POST") {
         const body = await request.json().catch(() => ({}));
         const login = String(body.login || body.nim || body.nama || "").trim();
@@ -129,7 +129,7 @@ export default {
         const nimHash = await hashNim(mhs.nim, secret);
         const token = crypto.randomUUID();
         const tokenHash = await sha256hex(token);
-        const expiresAt = Date.now() + 30 * 60 * 1000; // 30 menit
+        const expiresAt = Date.now() + 30 * 60 * 1000;
 
         await env.DB.batch([
           env.DB.prepare("DELETE FROM mahasiswa_session WHERE expires_at < ?").bind(Date.now()),
@@ -160,7 +160,7 @@ export default {
         return json({ ok: true });
       }
 
-      // ===== STATISTIK PUBLIK (dengan cache 30 detik) =====
+      // ===== STATISTIK PUBLIK =====
       if (path === "/api/stats" && method === "GET") {
         const cacheKey = new Request(url.toString(), { method: "GET" });
         const hit = await cache.match(cacheKey);
@@ -543,7 +543,6 @@ export default {
         return json({ ok: true });
       }
 
-      // [Poin 10] Catch-all /api/*
       if (path.startsWith("/api/")) {
         return json({ error: "Endpoint tidak ditemukan." }, 404);
       }
@@ -552,6 +551,19 @@ export default {
     } catch (err) {
       console.error("Worker error:", err && err.stack ? err.stack : err);
       return json({ error: "Terjadi kesalahan server." }, 500);
+    }
+  },
+
+  async scheduled(event, env, ctx) {
+    const now = Date.now();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM mahasiswa_session WHERE expires_at < ?").bind(now),
+        env.DB.prepare("DELETE FROM admin_session WHERE expires_at < ?").bind(now),
+      ]);
+      console.log("Cron cleanup session ok:", now);
+    } catch (e) {
+      console.error("Cron cleanup error:", e && e.stack ? e.stack : e);
     }
   },
 };
