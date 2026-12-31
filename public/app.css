@@ -263,7 +263,7 @@ button, input, select, textarea { font-family: inherit; }
 .tl-step.done { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .tl-step.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
-/* ===== DENAH KAMPUS (Gaya Kompak Foto 3) ===== */
+/* ===== DENAH KAMPUS ===== */
 .map-shell {
   border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface); padding: 16px; overflow-x: auto;
@@ -384,6 +384,10 @@ button, input, select, textarea { font-family: inherit; }
 
 .asp-foto { display: block; max-width: 100%; max-height: 260px; border-radius: 6px; margin: 0 0 10px; }
 
+/* tombol tema di header, gaya sama seperti panel admin */
+.top-theme { width: auto; flex-shrink: 0; margin-left: auto; }
+.top-theme button { flex: 0 0 auto; }
+
 /* ===== PERBAIKAN TAMPILAN HP ===== */
 @media (max-width: 600px) {
   .topbar { padding: 8px 12px; gap: 8px; }
@@ -406,18 +410,12 @@ button, input, select, textarea { font-family: inherit; }
   .tab-group { display: flex; flex-wrap: wrap; }
   .tab-btn { flex: 1; min-height: 36px; }
   .filter-row select, .filter-row input { flex: 1 1 100%; }
-  /* 16px mencegah HP memperbesar layar saat mengetik */
   .field input, .field select, .field textarea,
   .filter-row select, .filter-row input { font-size: 16px; }
   .timeline, .sop-grid { grid-template-columns: 1fr; }
-}
 
-/* tombol tema di header, di sebelah sesi */
-.top-theme { width: auto; flex-shrink: 0; margin-left: auto; }
-@media (max-width: 600px) {
-  /* di HP cukup tampilkan tombol untuk ganti ke tema satunya */
-  .top-theme button.active { display: none; }
-  .top-theme button { min-height: 34px; }
+  /* tema tampil dua tombol Putih | Hitam seperti panel admin */
+  .top-theme button { min-height: 34px; padding: 5px 8px; font-size: 11px; }
 }
 
 .lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 64px 12px 12px; }
