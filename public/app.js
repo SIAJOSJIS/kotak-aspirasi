@@ -16,9 +16,19 @@ const LOKASI_K1 = [
   "R. YAYASAN", "PONDOK PUTRI"
 ];
 
+const ZONES = [
+  { nama: "Sayap Timur (UKM, Server & Sarpras)", rooms: ["R. UKM & BEM", "SERVER", "R. SARPRAS", "KOPERASI", "GUDANG KOPERASI"] },
+  { nama: "Blok Selatan (Perpustakaan & Lab 3)", rooms: ["PERPUSTAKAAN", "LAB 3", "R. DOSEN", "R. BD"] },
+  { nama: "Gedung Utama Lt. 1–2 (Rektorat & Admin)", rooms: ["R. LEMBAGA", "R. ADMINISTRASI", "R. FAKULTAS A.I & P.S", "R. DOSEN (Tengah)", "R. LAB 2", "R. RAPAT", "R. WAREK", "R. REKTOR"] },
+  { nama: "Gedung Utama Lt. 3–4 (Ruang Teori & Lab 1)", rooms: ["R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. LAB 1", "R. DOSEN (Utara)", "R. FAKULTAS S&T", "R. Teori 3 / PODCAST", "R. Teori 4 (3 SIA)", "R. Teori 5 (5 TIA)"] },
+  { nama: "Area Tengah (Aula, Parkir & Mushola)", rooms: ["PARKIR", "AULA", "MUSHOLA"] },
+  { nama: "Blok Tenggara (Pondok Putri & Ruang Kelas)", rooms: ["R. YAYASAN", "R. KPI", "R. MTK", "R. PAI", "R. Teori 6", "R. Teori 8 (5 SI A)", "PONDOK PUTRI"] }
+];
+
 const SESSION_KEY = "ka_mhs_token";
 const EXPIRES_KEY = "ka_mhs_expires";
 const NAME_KEY = "ka_mhs_nama";
+const DRAFT_KEY = "ka_draft_aspirasi";
 
 let token = localStorage.getItem(SESSION_KEY) || "";
 let namaUser = localStorage.getItem(NAME_KEY) || "";
@@ -27,6 +37,7 @@ let sessionTimer = null;
 let feedStatus = "Aktif";
 let feedTimer = null;
 let statsCache = null;
+let activeZoneRooms = null;
 
 function el(id) { return document.getElementById(id); }
 function escapeHtml(s) {
@@ -59,22 +70,29 @@ document.querySelectorAll("[data-theme-btn]").forEach(btn => {
 applyTheme(document.documentElement.getAttribute("data-theme") || "light");
 
 function showGate(msg) {
-  el("studentGate").style.display = "flex";
-  el("appShell").classList.add("hidden");
+  const gate = el("studentGate");
+  gate.classList.remove("hidden");
+  gate.style.display = "flex";
   if (msg) {
     el("gateErr").textContent = msg;
     el("gateErr").classList.remove("hidden");
   } else {
     el("gateErr").classList.add("hidden");
   }
-  stopSessionTimer();
 }
 
-function showApp() {
-  el("studentGate").style.display = "none";
+function closeGate() {
+  const gate = el("studentGate");
+  gate.classList.add("hidden");
+  gate.style.display = "";
+}
+
+function showPublicShell() {
+  closeGate();
   el("appShell").classList.remove("hidden");
   renderAuth();
-  startSessionTimer();
+  if (token) startSessionTimer();
+  else stopSessionTimer();
 }
 
 function stopSessionTimer() {
@@ -87,7 +105,7 @@ function startSessionTimer() {
   updateTimerText();
   sessionTimer = setInterval(() => {
     if (Date.now() >= expiresAt) {
-      autoLogout("Sesi 10 menit berakhir. Silakan masuk kembali.");
+      autoLogout("Sesi 30 menit berakhir. Silakan masuk kembali.");
       return;
     }
     updateTimerText();
@@ -103,14 +121,11 @@ function updateTimerText() {
   span.textContent = `Sesi ${m}:${s}`;
 }
 
-async function autoLogout(msg) {
-  await clearSessionServer();
+function clearLocalSession() {
   token = ""; namaUser = ""; expiresAt = 0;
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(EXPIRES_KEY);
   localStorage.removeItem(NAME_KEY);
-  hapusFoto();
-  showGate(msg);
 }
 
 async function clearSessionServer() {
@@ -123,13 +138,27 @@ async function clearSessionServer() {
   } catch (e) {}
 }
 
+async function autoLogout(msg) {
+  await clearSessionServer();
+  clearLocalSession();
+  hapusFoto();
+  showPublicShell();
+  if (msg) showGate(msg);
+  syncSendAuthUI();
+}
+
 async function doLoginGate() {
-  el("gateErr").classList.add("hidden");
-  const input = el("gLogin") || el("lLogin");
+  const gateVisible = !el("studentGate").classList.contains("hidden");
+  const input = gateVisible ? el("gLogin") : el("lLogin");
+  const errBox = gateVisible ? el("gateErr") : el("loginErr");
+  if (errBox) errBox.classList.add("hidden");
+
   const login = input ? input.value.trim() : "";
   if (!login) {
-    el("gateErr").textContent = "Masukkan NIM atau nama lengkap.";
-    el("gateErr").classList.remove("hidden");
+    if (errBox) {
+      errBox.textContent = "Masukkan NIM atau nama lengkap.";
+      errBox.classList.remove("hidden");
+    }
     return;
   }
   try {
@@ -138,67 +167,117 @@ async function doLoginGate() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ login })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Gagal masuk");
     token = data.token;
     namaUser = data.nama;
-    expiresAt = data.expiresAt || (Date.now() + 10 * 60 * 1000);
+    expiresAt = data.expiresAt || (Date.now() + 30 * 60 * 1000);
     localStorage.setItem(SESSION_KEY, token);
     localStorage.setItem(NAME_KEY, namaUser);
     localStorage.setItem(EXPIRES_KEY, String(expiresAt));
     if (input) input.value = "";
-    showApp();
-    loadStats();
-    loadDashUnanswered();
-    loadFeed();
+    closeGate();
+    renderAuth();
+    startSessionTimer();
+    syncSendAuthUI();
+    if (!el("appShell").classList.contains("hidden")) {
+      loadStats();
+      loadDashUnanswered();
+      loadFeed();
+    }
   } catch (e) {
-    el("gateErr").textContent = e.message;
-    el("gateErr").classList.remove("hidden");
+    if (errBox) {
+      errBox.textContent = e.message;
+      errBox.classList.remove("hidden");
+    }
   }
 }
 
 async function logoutUser() {
   await autoLogout("");
-  el("gateErr").classList.add("hidden");
 }
 
 function renderAuth() {
   const area = el("topAuth");
-  area.innerHTML = `
-    <span class="user-pill" id="sessionTimer">Sesi 10:00</span>
-    <span class="user-pill">${escapeHtml(namaUser)}</span>
-    <button class="btn-ghost" onclick="logoutUser()">Keluar</button>
-  `;
-  el("sendLoginNotice").classList.add("hidden");
-  el("sendFormWrap").classList.remove("hidden");
-  updateTimerText();
+  if (!area) return;
+  if (token && namaUser) {
+    area.innerHTML = `
+      <span class="user-pill" id="sessionTimer">Sesi 30:00</span>
+      <span class="user-pill">${escapeHtml(namaUser)}</span>
+      <button class="btn-ghost" onclick="logoutUser()">Keluar</button>
+    `;
+    updateTimerText();
+  } else {
+    area.innerHTML = `<button class="btn" onclick="showGate()">Masuk</button>`;
+  }
+  syncSendAuthUI();
+}
+
+function syncSendAuthUI() {
+  const notice = el("sendLoginNotice");
+  const wrap = el("sendFormWrap");
+  if (!notice || !wrap) return;
+  if (token) {
+    notice.classList.add("hidden");
+    wrap.classList.remove("hidden");
+  } else {
+    notice.classList.remove("hidden");
+    wrap.classList.add("hidden");
+  }
 }
 
 async function verifySessionOnLoad() {
-  if (!token) { showGate(); return; }
+  if (!token) {
+    showPublicShell();
+    loadStats();
+    loadDashUnanswered();
+    loadFeed();
+    return;
+  }
   if (expiresAt && Date.now() >= expiresAt) {
-    await autoLogout("Sesi sebelumnya sudah berakhir. Silakan masuk kembali.");
+    clearLocalSession();
+    showPublicShell();
+    loadStats();
+    loadDashUnanswered();
+    loadFeed();
     return;
   }
   try {
     const res = await fetch(API + "/me", {
       headers: { "authorization": "Bearer " + token }
     });
-    const data = await res.json();
-    if (!res.ok || !data.loggedIn) {
-      await autoLogout("Sesi tidak valid. Silakan masuk kembali.");
+    if (res.status === 401 || !res.ok) {
+      await clearSessionServer();
+      clearLocalSession();
+      showPublicShell();
+      loadStats();
+      loadDashUnanswered();
+      loadFeed();
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!data.loggedIn) {
+      clearLocalSession();
+      showPublicShell();
+      loadStats();
+      loadDashUnanswered();
+      loadFeed();
       return;
     }
     if (data.expiresAt) {
       expiresAt = data.expiresAt;
       localStorage.setItem(EXPIRES_KEY, String(expiresAt));
     }
-    showApp();
+    showPublicShell();
     loadStats();
     loadDashUnanswered();
     loadFeed();
   } catch (e) {
-    await autoLogout("Gagal memeriksa sesi.");
+    // gangguan jaringan sesaat: tetap buka tampilan publik dulu
+    showPublicShell();
+    loadStats();
+    loadDashUnanswered();
+    loadFeed();
   }
 }
 
@@ -206,13 +285,15 @@ const VIEW_TITLES = {
   dash: "Ikhtisar", feed: "Aliran Aspirasi", send: "Kirim Aspirasi",
   track: "Lacak Tiket", map: "Denah Kampus", sop: "Panduan Biro", share: "Bagikan"
 };
-function go(view) {
+function go(view, opts = {}) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const target = el("view-" + view);
   if (target) target.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   el("topTitle").textContent = VIEW_TITLES[view] || "Kotak Aspirasi";
   toggleNav(false);
+  if (view === "send") syncSendAuthUI();
+  if (opts.skipLoad) return;
   if (view === "dash") loadStats();
   if (view === "feed") loadFeed();
   if (view === "map") loadStats().then(renderMap);
@@ -236,11 +317,10 @@ let fotoData = "";
 
 function hapusFoto() {
   fotoData = "";
-  el("inFoto").value = "";
-  el("fotoWrap").classList.add("hidden");
+  if (el("inFoto")) el("inFoto").value = "";
+  if (el("fotoWrap")) el("fotoWrap").classList.add("hidden");
 }
 
-// Perkecil ke maks. 1280px; menggambar ulang di canvas juga membuang data lokasi (EXIF)
 async function pilihFoto() {
   const file = el("inFoto").files[0];
   fotoData = "";
@@ -270,9 +350,46 @@ async function pilihFoto() {
   }
 }
 
+function saveDraft() {
+  try {
+    const draft = {
+      kampus: el("inKampus").value,
+      kategori: el("inKategori").value,
+      lokasi: el("inLokasi").value,
+      urgensi: el("inUrgensi").value,
+      judul: el("inJudul").value,
+      isi: el("inIsi").value
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch (e) {}
+}
+
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.kampus) el("inKampus").value = d.kampus;
+    if (d.kategori) el("inKategori").value = d.kategori;
+    syncLokasiField();
+    if (d.lokasi && el("inKampus").value === "1") el("inLokasi").value = d.lokasi;
+    if (d.urgensi) el("inUrgensi").value = d.urgensi;
+    if (d.judul) el("inJudul").value = d.judul;
+    if (d.isi) el("inIsi").value = d.isi;
+  } catch (e) {}
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+}
+
 async function kirimAspirasi() {
   el("kirimErr").classList.add("hidden");
   el("receiptBox").classList.add("hidden");
+  if (!token) {
+    showGate("Masuk dulu untuk mengirim aspirasi.");
+    return;
+  }
   const payload = {
     kampus: el("inKampus").value,
     lokasi: el("inLokasi").value,
@@ -291,11 +408,12 @@ async function kirimAspirasi() {
       },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (res.status === 401) { await autoLogout("Sesi berakhir. Silakan masuk kembali."); return; }
     if (!res.ok) throw new Error(data.error || "Gagal mengirim aspirasi");
     el("inJudul").value = "";
     el("inIsi").value = "";
+    clearDraft();
     hapusFoto();
     el("receiptBox").innerHTML = `Aspirasi berhasil dikirim. Simpan kode tiket berikut untuk pelacakan:<br>
       <strong class="mono" style="font-size:16px;display:inline-block;margin-top:4px">${escapeHtml(data.id)}</strong>`;
@@ -335,7 +453,7 @@ function renderAspirasiCard(a) {
       </div>
       <h3 class="asp-title">${escapeHtml(a.judul)}</h3>
       <p class="asp-isi">${escapeHtml(a.isi)}</p>
-      ${a.ada_foto ? `<a href="${API}/aspirasi/${encodeURIComponent(a.id)}/foto" target="_blank"><img class="asp-foto" loading="lazy" alt="Foto bukti" src="${API}/aspirasi/${encodeURIComponent(a.id)}/foto"></a>` : ""}
+      ${a.ada_foto ? `<a href="${API}/aspirasi/${encodeURIComponent(a.id)}/foto" target="_blank" rel="noopener noreferrer"><img class="asp-foto" loading="lazy" alt="Foto bukti" src="${API}/aspirasi/${encodeURIComponent(a.id)}/foto"></a>` : ""}
       <div class="asp-foot">
         <span>Pelapor anonim</span>
         <div style="display:flex;gap:8px;align-items:center">
@@ -351,19 +469,27 @@ function renderAspirasiCard(a) {
 
 async function dukung(id, btn) {
   if (!token) { showGate("Masuk dulu untuk mendukung."); return; }
-  const res = await fetch(API + "/aspirasi/" + encodeURIComponent(id) + "/dukungan", {
-    method: "POST",
-    headers: { "authorization": "Bearer " + token }
-  });
-  const data = await res.json();
-  if (res.status === 401) { await autoLogout("Sesi berakhir. Silakan masuk kembali."); return; }
-  if (res.ok) btn.textContent = "Saya juga mengalami (" + data.dukungan + ")";
-  else alert(data.error || "Gagal mendukung");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(API + "/aspirasi/" + encodeURIComponent(id) + "/dukungan", {
+      method: "POST",
+      headers: { "authorization": "Bearer " + token }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { await autoLogout("Sesi berakhir. Silakan masuk kembali."); return; }
+    if (!res.ok) throw new Error(data.error || "Gagal mendukung");
+    if (btn) btn.textContent = "Saya juga mengalami (" + data.dukungan + ")";
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function loadStats() {
   try {
     const res = await fetch(API + "/stats");
+    if (!res.ok) return null;
     const s = await res.json();
     statsCache = s;
     el("sTotal").textContent = s.total || 0;
@@ -380,42 +506,54 @@ async function loadStats() {
 }
 
 async function loadDashUnanswered() {
-  const res = await fetch(API + "/aspirasi?status=BelumDibalas");
-  const data = await res.json();
-  const list = (data.aspirasi || []).slice(0, 5);
   const box = el("dashUnanswered");
-  if (!list.length) {
-    box.innerHTML = `<div class="empty">Belum ada aspirasi yang menunggu balasan.</div>`;
-    return;
-  }
-  box.innerHTML = list.map(a => `
-    <div style="padding:10px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div style="min-width:0">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:2px">
-          <span class="mono">${escapeHtml(a.id)}</span> · Kampus ${escapeHtml(a.kampus)} · ${escapeHtml(a.kategori)}
+  try {
+    const res = await fetch(API + "/aspirasi?status=BelumDibalas");
+    if (!res.ok) throw new Error("Gagal memuat");
+    const data = await res.json();
+    const list = (data.aspirasi || []).slice(0, 5);
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">Belum ada aspirasi yang menunggu balasan.</div>`;
+      return;
+    }
+    box.innerHTML = list.map(a => `
+      <div style="padding:10px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="min-width:0">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:2px">
+            <span class="mono">${escapeHtml(a.id)}</span> · Kampus ${escapeHtml(a.kampus)} · ${escapeHtml(a.kategori)}
+          </div>
+          <div style="font-size:14px;font-weight:600">${escapeHtml(a.judul)}</div>
         </div>
-        <div style="font-size:14px;font-weight:600">${escapeHtml(a.judul)}</div>
+        <div style="font-size:12px;color:var(--muted);white-space:nowrap">${fmtTime(a.created_at)}</div>
       </div>
-      <div style="font-size:12px;color:var(--muted);white-space:nowrap">${fmtTime(a.created_at)}</div>
-    </div>
-  `).join("");
+    `).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Gagal memuat data. Coba muat ulang.</div>`;
+  }
 }
 
-function setFeedStatus(st) {
+function setFeedStatus(st, opts = {}) {
   feedStatus = st;
+  activeZoneRooms = null;
   document.querySelectorAll("[data-status]").forEach(b => b.classList.toggle("active", b.dataset.status === st));
-  loadFeed();
+  if (!opts.skipLoad) loadFeed();
 }
 function openFeedFilter(st) {
-  go("feed");
-  setFeedStatus(st);
+  go("feed", { skipLoad: true });
+  setFeedStatus(st, { skipLoad: true });
+  el("fQ").value = "";
+  loadFeed();
 }
 function debounceFeed() {
   clearTimeout(feedTimer);
-  feedTimer = setTimeout(loadFeed, 250);
+  feedTimer = setTimeout(() => {
+    activeZoneRooms = null;
+    loadFeed();
+  }, 250);
 }
 
 async function loadFeed() {
+  const box = el("feedBox");
   const params = new URLSearchParams();
   const k = el("fKampus").value;
   const kat = el("fKat").value;
@@ -429,45 +567,64 @@ async function loadFeed() {
   if (sort) params.set("sort", sort);
   if (q) params.set("q", q);
 
-  const res = await fetch(API + "/aspirasi?" + params.toString());
-  const data = await res.json();
-  const list = data.aspirasi || [];
-  const box = el("feedBox");
-  if (!list.length) {
-    box.innerHTML = `<div class="card empty">Tidak ada aspirasi yang cocok dengan filter.</div>`;
-    return;
+  try {
+    const res = await fetch(API + "/aspirasi?" + params.toString());
+    if (!res.ok) throw new Error("Gagal memuat aspirasi");
+    const data = await res.json();
+    let list = data.aspirasi || [];
+
+    if (activeZoneRooms && activeZoneRooms.length) {
+      const set = new Set(activeZoneRooms);
+      list = list.filter(a => a.kampus === "1" && set.has(a.lokasi));
+    }
+
+    if (!list.length) {
+      box.innerHTML = `<div class="card empty">Tidak ada aspirasi yang cocok dengan filter.</div>`;
+      return;
+    }
+    box.innerHTML = list.map(a => renderAspirasiCard(a)).join("");
+    box.querySelectorAll(".card").forEach(c => c.style.marginBottom = "12px");
+  } catch (e) {
+    box.innerHTML = `<div class="card empty">Gagal memuat: ${escapeHtml(e.message)}</div>`;
   }
-  box.innerHTML = list.map(a => renderAspirasiCard(a)).join("");
-  box.querySelectorAll(".card").forEach(c => c.style.marginBottom = "12px");
 }
 
 async function lacakTiket() {
   el("trackErr").classList.add("hidden");
   el("trackOut").innerHTML = "";
   const code = el("trackIn").value.trim().toUpperCase();
-  if (!code) { el("trackErr").textContent = "Masukkan kode tiket."; el("trackErr").classList.remove("hidden"); return; }
-  const res = await fetch(API + "/track/" + encodeURIComponent(code));
-  const data = await res.json();
-  if (!res.ok) {
-    el("trackErr").textContent = data.error || "Tiket tidak ditemukan.";
+  if (!code) {
+    el("trackErr").textContent = "Masukkan kode tiket.";
     el("trackErr").classList.remove("hidden");
     return;
   }
-  const a = data.aspirasi;
-  const order = ["Baru", "Dibaca", "Dibalas", "Selesai"];
-  const idx = order.indexOf(a.status);
-  const timeline = order.map((st, i) => `
-    <div class="tl-step ${i < idx ? "done" : i === idx ? "done current" : ""}">
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">${st}</div>
-      <div>${i < idx ? "Selesai tahap" : i === idx ? "Status saat ini" : "Menunggu"}</div>
-    </div>
-  `).join("");
-  el("trackOut").innerHTML = `
-    <div class="card">
-      <div class="timeline">${timeline}</div>
-      ${renderAspirasiCard(a)}
-    </div>
-  `;
+  try {
+    const res = await fetch(API + "/track/" + encodeURIComponent(code));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      el("trackErr").textContent = data.error || "Tiket tidak ditemukan.";
+      el("trackErr").classList.remove("hidden");
+      return;
+    }
+    const a = data.aspirasi;
+    const order = ["Baru", "Dibaca", "Dibalas", "Selesai"];
+    const idx = order.indexOf(a.status);
+    const timeline = order.map((st, i) => `
+      <div class="tl-step ${i < idx ? "done" : i === idx ? "done current" : ""}">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">${st}</div>
+        <div>${i < idx ? "Selesai tahap" : i === idx ? "Status saat ini" : "Menunggu"}</div>
+      </div>
+    `).join("");
+    el("trackOut").innerHTML = `
+      <div class="card">
+        <div class="timeline">${timeline}</div>
+        ${renderAspirasiCard(a)}
+      </div>
+    `;
+  } catch (e) {
+    el("trackErr").textContent = "Gagal melacak tiket. Coba lagi.";
+    el("trackErr").classList.remove("hidden");
+  }
 }
 
 function roomHeatClass(count) {
@@ -494,7 +651,6 @@ function renderMap() {
   const L = (statsCache && statsCache.lokasiKampus1) || {};
 
   grid.innerHTML = `
-    <!-- BAGIAN ATAS: GEDUNG UTAMA 4 LANTAI + TANGGA + MASUK -->
     <div class="map-top-grid">
       ${makeRoom("MASUK", "", "vertical span-row4", L, true)}
       ${makeRoom("R. Teori 1 (1 TIA)", "fl-4", "", L)}
@@ -523,7 +679,6 @@ function renderMap() {
       ${makeRoom("TOILET / WC (Utara)", "fl-wc", "", L)}
     </div>
 
-    <!-- BAGIAN TENGAH: PARKIR/AULA/MUSHOLA + SAYAP TIMUR -->
     <div class="map-mid-grid">
       <div class="map-mid-left">
         <div class="parkir">${makeRoom("PARKIR", "", "", L)}</div>
@@ -542,7 +697,6 @@ function renderMap() {
       </div>
     </div>
 
-    <!-- BAGIAN BAWAH: LEGENDA + BLOK SELATAN -->
     <div class="map-bottom-grid">
       <div class="legend-box">
         <div>
@@ -596,17 +750,10 @@ function renderZoneRank(L) {
   const rankBox = el("zoneRank");
   if (!rankBox) return;
   const sum = (arr) => arr.reduce((a, k) => a + (L[k] || 0), 0);
-  const zones = [
-    { nama: "Sayap Timur (UKM, Server & Sarpras)", rooms: ["R. UKM & BEM", "SERVER", "R. SARPRAS", "KOPERASI", "GUDANG KOPERASI"] },
-    { nama: "Blok Selatan (Perpustakaan & Lab 3)", rooms: ["PERPUSTAKAAN", "LAB 3", "R. DOSEN", "R. BD"] },
-    { nama: "Gedung Utama Lt. 1–2 (Rektorat & Admin)", rooms: ["R. LEMBAGA", "R. ADMINISTRASI", "R. FAKULTAS A.I & P.S", "R. DOSEN (Tengah)", "R. LAB 2", "R. RAPAT", "R. WAREK", "R. REKTOR"] },
-    { nama: "Gedung Utama Lt. 3–4 (Ruang Teori & Lab 1)", rooms: ["R. Teori 1 (1 TIA)", "R. Teori 2 (1 TEKIN)", "R. LAB 1", "R. DOSEN (Utara)", "R. FAKULTAS S&T", "R. Teori 3 / PODCAST", "R. Teori 4 (3 SIA)", "R. Teori 5 (5 TIA)"] },
-    { nama: "Area Tengah (Aula, Parkir & Mushola)", rooms: ["PARKIR", "AULA", "MUSHOLA"] },
-    { nama: "Blok Tenggara (Pondok Putri & Ruang Kelas)", rooms: ["R. YAYASAN", "R. KPI", "R. MTK", "R. PAI", "R. Teori 6", "R. Teori 8 (5 SI A)", "PONDOK PUTRI"] }
-  ].map(z => ({ ...z, count: sum(z.rooms) }));
+  const zones = ZONES.map((z, idx) => ({ ...z, idx, count: sum(z.rooms) }));
 
   rankBox.innerHTML = zones.map(z => `
-    <div class="zone-rank-row" onclick="filterByRoom('${escapeHtml(z.rooms[0])}')">
+    <div class="zone-rank-row" onclick="filterByZone(${z.idx})">
       <span>${escapeHtml(z.nama)}</span>
       <strong>${z.count} tiket aktif</strong>
     </div>
@@ -627,10 +774,22 @@ function switchMap(num) {
 }
 
 function filterByRoom(room) {
-  go("feed");
+  go("feed", { skipLoad: true });
   el("fKampus").value = "1";
-  setFeedStatus("");
+  setFeedStatus("Aktif", { skipLoad: true });
+  activeZoneRooms = null;
   el("fQ").value = room;
+  loadFeed();
+}
+
+function filterByZone(idx) {
+  const z = ZONES[idx];
+  if (!z) return;
+  go("feed", { skipLoad: true });
+  el("fKampus").value = "1";
+  setFeedStatus("Aktif", { skipLoad: true });
+  el("fQ").value = "";
+  activeZoneRooms = z.rooms;
   loadFeed();
 }
 
@@ -638,14 +797,17 @@ let shareInit = false;
 function initShare() {
   const origin = location.origin;
   const appUrl = origin + "/app.html";
-  const adminUrl = origin + "/admin.html";
   el("shareAppUrl").value = appUrl;
-  el("shareAdminUrl").value = adminUrl;
   el("qrUrl").textContent = appUrl;
   if (!shareInit) {
     shareInit = true;
-    try { new QRCode(el("qrBox"), { text: appUrl, width: 190, height: 190 }); }
-    catch (e) { el("qrBox").textContent = "QR tidak tersedia"; }
+    try {
+      if (typeof QRCode !== "undefined") {
+        new QRCode(el("qrBox"), { text: appUrl, width: 190, height: 190 });
+      } else {
+        el("qrBox").textContent = "QR tidak tersedia";
+      }
+    } catch (e) { el("qrBox").textContent = "QR tidak tersedia"; }
   }
 }
 function copyShareLink() {
@@ -653,10 +815,34 @@ function copyShareLink() {
   if (navigator.clipboard) navigator.clipboard.writeText(url);
 }
 
+// ===== DRAFT FORM =====
+["inKampus","inKategori","inLokasi","inUrgensi","inJudul","inIsi"].forEach(id => {
+  const node = el(id);
+  if (!node) return;
+  node.addEventListener("input", saveDraft);
+  node.addEventListener("change", saveDraft);
+});
+
+// Tombol Batal di gate kalau dibuka dari halaman publik
+(function addGateCancel() {
+  const card = document.querySelector("#studentGate .gate-card");
+  if (!card) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-outline";
+  btn.style.width = "100%";
+  btn.style.marginTop = "8px";
+  btn.textContent = "Batal";
+  btn.onclick = closeGate;
+  card.insertBefore(btn, card.querySelector(".gate-back"));
+})();
+
 initLokasiOptions();
+restoreDraft();
+syncLokasiField();
 verifySessionOnLoad();
 
-// Foto dibuka di lapisan atas halaman, lengkap dengan tombol tutup
+// Lightbox foto
 document.addEventListener("click", (e) => {
   const img = e.target.closest("a img.asp-foto");
   if (!img) return;
