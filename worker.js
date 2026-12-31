@@ -551,6 +551,25 @@ export default {
         return json({ ok: true });
       }
 
+      // ===== ADMIN: HAPUS ASPIRASI =====
+      const deleteAspMatch = path.match(/^\/api\/aspirasi\/([^/]+)$/);
+      if (deleteAspMatch && method === "DELETE") {
+        const adm = await getAdminSession(request, env);
+        if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
+
+        const id = deleteAspMatch[1];
+        const exists = await env.DB.prepare("SELECT id FROM aspirasi WHERE id = ?").bind(id).first();
+        if (!exists) return json({ error: "Aspirasi tidak ditemukan." }, 404);
+
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM balasan WHERE aspirasi_id = ?").bind(id),
+          env.DB.prepare("DELETE FROM dukungan WHERE aspirasi_id = ?").bind(id),
+          env.DB.prepare("DELETE FROM aspirasi_foto WHERE aspirasi_id = ?").bind(id),
+          env.DB.prepare("DELETE FROM aspirasi WHERE id = ?").bind(id),
+        ]);
+        return json({ ok: true });
+      }
+
       if (path.startsWith("/api/")) {
         return json({ error: "Endpoint tidak ditemukan." }, 404);
       }
