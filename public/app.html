@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kotak Aspirasi — Aplikasi Mahasiswa</title>
+  <title>Kotak Aspirasi — Aspirasi Mahasiswa</title>
   <script>
     try {
       var t = localStorage.getItem("ka_theme");
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <div id="studentGate" class="gate">
+  <div id="studentGate" class="gate hidden">
     <div class="gate-card">
       <div class="gate-brand">
         <img src="logo.png" alt="UNIKMA" class="brand-logo">
@@ -23,10 +23,10 @@
         </div>
       </div>
       <h1 class="gate-title">Masuk Mahasiswa</h1>
-      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 10 menit dan identitasmu tidak ditampilkan di publik.</p>
+      <p class="gate-sub">Gunakan NIM atau nama lengkap sesuai data kampus. Sesi login berlaku 30 menit.</p>
       <div class="field">
         <label for="gLogin">NIM atau Nama Lengkap</label>
-        <input id="gLogin" placeholder="Contoh: 01839131 atau Ahamd Temola" autocomplete="username">
+        <input id="gLogin" placeholder="Contoh: 01839131 atau Ahmad Temola" autocomplete="username">
       </div>
       <button class="btn" style="width:100%" onclick="doLoginGate()">Masuk</button>
       <div id="gateErr" class="err hidden"></div>
@@ -35,7 +35,7 @@
   </div>
 
   <div class="backdrop" id="backdrop" onclick="toggleNav(false)"></div>
-  <div class="app hidden" id="appShell">
+  <div class="app" id="appShell">
     <aside class="sidebar">
       <div class="sb-head">
         <img src="logo.png" alt="UNIKMA" class="brand-logo">
@@ -80,7 +80,6 @@
           Bagikan
         </button>
       </nav>
-
     </aside>
 
     <div class="main">
@@ -95,7 +94,9 @@
           <button type="button" data-theme-btn="light" class="active">Putih</button>
           <button type="button" data-theme-btn="dark">Hitam</button>
         </div>
-        <div class="top-right" id="topAuth"></div>
+        <div class="top-right" id="topAuth">
+          <button class="btn" onclick="showGate()">Masuk</button>
+        </div>
       </header>
 
       <main class="content">
@@ -206,7 +207,7 @@
           <div class="section-head">
             <div>
               <h1 class="section-title">Kirim Aspirasi</h1>
-              <p class="section-sub">Identitasmu tidak ditampilkan di publik. NIM hanya dipakai untuk verifikasi dan batas kirim.</p>
+              <p class="section-sub">Identitasmu tidak ditampilkan di publik.</p>
             </div>
           </div>
 
@@ -275,7 +276,7 @@
             <div class="field">
               <label for="inFoto">Foto Bukti (opsional)</label>
               <input id="inFoto" type="file" accept="image/*" onchange="pilihFoto()">
-              <small>Foto tampil untuk publik. Hindari wajah, nama, atau hal yang mengungkap identitasmu.</small>
+              <small>Silahkan upload foto bukti.</small>
               <div id="fotoWrap" class="hidden">
                 <img id="fotoPreview" class="asp-foto" alt="Pratinjau foto">
                 <button type="button" class="btn-outline" onclick="hapusFoto()">Hapus foto</button>
@@ -375,10 +376,6 @@
                 <label>Halaman Mahasiswa</label>
                 <input readonly id="shareAppUrl" class="mono">
               </div>
-              <div class="field">
-                <label>Halaman Admin</label>
-                <input readonly id="shareAdminUrl" class="mono">
-              </div>
             </div>
           </div>
         </section>
@@ -386,7 +383,7 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
