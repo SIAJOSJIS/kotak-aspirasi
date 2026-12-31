@@ -57,8 +57,6 @@ button, input, select, textarea { font-family: inherit; }
 .grid-4 .card { margin-top: 0; }
 
 .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
-@media (max-width: 780px) { .grid-4 { grid-template-columns: repeat(2,1fr); } }
-@media (max-width: 480px) { .grid-4 { grid-template-columns: 1fr; } }
 .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .stat-num { font-size: 26px; font-weight: 800; margin: 4px 0 2px; }
 .stat-sub { font-size: 12px; color: var(--text-2); }
@@ -68,6 +66,7 @@ button, input, select, textarea { font-family: inherit; }
   border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .btn:hover { opacity: .9; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-outline {
   background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
   border-radius: 6px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -163,3 +162,25 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .asp-foto { display: block; max-width: 100%; max-height: 260px; border-radius: 6px; margin: 0 0 10px; }
+
+/* ===== TAMPILAN MOBILE ADMIN ===== */
+@media (max-width: 780px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 600px) {
+  .admin-top { padding: 10px 12px; gap: 8px; }
+  .admin-wrap { padding: 14px 12px 40px; }
+
+  /* kotak statistik rapat 2x2 ala panel mahasiswa */
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid-4 .card { padding: 10px 8px; margin-top: 0; }
+  .grid-4 .stat-label { font-size: 10px; letter-spacing: 0; text-transform: none; }
+  .grid-4 .stat-num { font-size: 24px; margin: 2px 0; }
+  .grid-4 .stat-sub { font-size: 10px; line-height: 1.3; }
+  .grid-4 .card:last-child .stat-sub { margin-top: 2px !important; line-height: 1.35 !important; }
+
+  .card { padding: 14px; }
+  .field input, .field select, .field textarea,
+  .filter-row select, .filter-row input { font-size: 16px; }
+  .btn, .btn-outline, .btn-ghost { min-height: 40px; }
+}
