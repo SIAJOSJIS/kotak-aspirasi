@@ -29,6 +29,7 @@ const SESSION_KEY = "ka_mhs_token";
 const EXPIRES_KEY = "ka_mhs_expires";
 const NAME_KEY = "ka_mhs_nama";
 const DRAFT_KEY = "ka_draft_aspirasi";
+const FEED_LIMIT = 20;
 
 let token = localStorage.getItem(SESSION_KEY) || "";
 let namaUser = localStorage.getItem(NAME_KEY) || "";
@@ -36,6 +37,9 @@ let expiresAt = Number(localStorage.getItem(EXPIRES_KEY) || 0);
 let sessionTimer = null;
 let feedStatus = "Aktif";
 let feedTimer = null;
+let feedOffset = 0;
+let feedHasMore = false;
+let feedLoading = false;
 let statsCache = null;
 let activeZoneRooms = null;
 
@@ -273,7 +277,6 @@ async function verifySessionOnLoad() {
     loadDashUnanswered();
     loadFeed();
   } catch (e) {
-    // gangguan jaringan sesaat: tetap buka tampilan publik dulu
     showPublicShell();
     loadStats();
     loadDashUnanswered();
@@ -508,10 +511,10 @@ async function loadStats() {
 async function loadDashUnanswered() {
   const box = el("dashUnanswered");
   try {
-    const res = await fetch(API + "/aspirasi?status=BelumDibalas");
+    const res = await fetch(API + "/aspirasi?status=BelumDibalas&limit=5");
     if (!res.ok) throw new Error("Gagal memuat");
     const data = await res.json();
-    const list = (data.aspirasi || []).slice(0, 5);
+    const list = data.aspirasi || [];
     if (!list.length) {
       box.innerHTML = `<div class="empty">Belum ada aspirasi yang menunggu balasan.</div>`;
       return;
@@ -552,7 +555,13 @@ function debounceFeed() {
   }, 250);
 }
 
-async function loadFeed() {
+async function loadFeed(opts = {}) {
+  const reset = opts.reset !== false;
+  if (feedLoading) return;
+  feedLoading = true;
+
+  if (reset) feedOffset = 0;
+
   const box = el("feedBox");
   const params = new URLSearchParams();
   const k = el("fKampus").value;
@@ -566,6 +575,10 @@ async function loadFeed() {
   if (urg) params.set("urgensi", urg);
   if (sort) params.set("sort", sort);
   if (q) params.set("q", q);
+  params.set("limit", String(FEED_LIMIT));
+  params.set("offset", String(feedOffset));
+
+  if (reset) box.innerHTML = `<div class="card empty">Memuat...</div>`;
 
   try {
     const res = await fetch(API + "/aspirasi?" + params.toString());
@@ -578,15 +591,41 @@ async function loadFeed() {
       list = list.filter(a => a.kampus === "1" && set.has(a.lokasi));
     }
 
-    if (!list.length) {
+    const existingMore = el("feedMoreWrap");
+    if (existingMore) existingMore.remove();
+
+    if (reset && !list.length) {
       box.innerHTML = `<div class="card empty">Tidak ada aspirasi yang cocok dengan filter.</div>`;
+      feedHasMore = false;
       return;
     }
-    box.innerHTML = list.map(a => renderAspirasiCard(a)).join("");
+
+    const html = list.map(a => renderAspirasiCard(a)).join("");
+    if (reset) box.innerHTML = html;
+    else box.insertAdjacentHTML("beforeend", html);
+
     box.querySelectorAll(".card").forEach(c => c.style.marginBottom = "12px");
+    feedOffset += (data.aspirasi || []).length;
+    feedHasMore = !!data.hasMore;
+
+    if (feedHasMore) {
+      const wrap = document.createElement("div");
+      wrap.id = "feedMoreWrap";
+      wrap.style.textAlign = "center";
+      wrap.style.marginTop = "10px";
+      wrap.innerHTML = `<button class="btn-outline" onclick="loadMoreFeed()">Muat lebih banyak</button>`;
+      box.appendChild(wrap);
+    }
   } catch (e) {
-    box.innerHTML = `<div class="card empty">Gagal memuat: ${escapeHtml(e.message)}</div>`;
+    if (reset) box.innerHTML = `<div class="card empty">Gagal memuat: ${escapeHtml(e.message)}</div>`;
+  } finally {
+    feedLoading = false;
   }
+}
+
+function loadMoreFeed() {
+  if (!feedHasMore || feedLoading) return;
+  loadFeed({ reset: false });
 }
 
 async function lacakTiket() {
@@ -815,7 +854,6 @@ function copyShareLink() {
   if (navigator.clipboard) navigator.clipboard.writeText(url);
 }
 
-// ===== DRAFT FORM =====
 ["inKampus","inKategori","inLokasi","inUrgensi","inJudul","inIsi"].forEach(id => {
   const node = el(id);
   if (!node) return;
@@ -823,7 +861,6 @@ function copyShareLink() {
   node.addEventListener("change", saveDraft);
 });
 
-// Tombol Batal di gate kalau dibuka dari halaman publik
 (function addGateCancel() {
   const card = document.querySelector("#studentGate .gate-card");
   if (!card) return;
@@ -842,7 +879,6 @@ restoreDraft();
 syncLokasiField();
 verifySessionOnLoad();
 
-// Lightbox foto
 document.addEventListener("click", (e) => {
   const img = e.target.closest("a img.asp-foto");
   if (!img) return;
