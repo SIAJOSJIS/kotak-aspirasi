@@ -17,8 +17,16 @@ async function sha256hex(str) {
 }
 
 async function verifyPassword(password, stored) {
-  const [saltHex, hashHex] = String(stored || "").split(":");
-  if (!saltHex || !hashHex) return false;
+  const parts = String(stored || "").split(":");
+  let saltHex, hashHex, iterations;
+  if (parts.length === 3 && parts[0] === "v2") {
+    saltHex = parts[1]; hashHex = parts[2]; iterations = 50000;
+  } else if (parts.length === 2) {
+    saltHex = parts[0]; hashHex = parts[1]; iterations = 100000;
+  } else {
+    return { valid: false, needsRehash: false };
+  }
+  if (!saltHex || !hashHex) return { valid: false, needsRehash: false };
   const salt = Uint8Array.from(saltHex.match(/../g).map((h) => parseInt(h, 16)));
   const key = await crypto.subtle.importKey(
     "raw",
@@ -28,15 +36,34 @@ async function verifyPassword(password, stored) {
     ["deriveBits"]
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
     key,
     256
   );
   const got = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (got.length !== hashHex.length) return false;
+  if (got.length !== hashHex.length) return { valid: false, needsRehash: false };
   let diff = 0;
   for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ hashHex.charCodeAt(i);
-  return diff === 0;
+  return { valid: diff === 0, needsRehash: iterations === 100000 };
+}
+
+async function hashPasswordNew(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const saltHex = [...salt].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 50000, hash: "SHA-256" },
+    key,
+    256
+  );
+  const hashHex = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `v2:${saltHex}:${hashHex}`;
 }
 
 function json(data, status = 200, cacheControl = "no-store") {
@@ -255,6 +282,16 @@ export default {
         }
         if (kategori) { conds.push("a.kategori = ?"); params.push(kategori); }
         if (["Rendah", "Sedang", "Darurat"].includes(urgensi)) { conds.push("a.urgensi = ?"); params.push(urgensi); }
+
+        const lokasiParams = url.searchParams.getAll("lokasi")
+          .map((s) => String(s || "").trim())
+          .filter((s) => s && s.length <= 100)
+          .slice(0, 100);
+        if (lokasiParams.length > 0) {
+          conds.push(`a.lokasi IN (${lokasiParams.map(() => "?").join(",")})`);
+          params.push(...lokasiParams);
+        }
+
         if (q) {
           conds.push("(lower(a.judul) LIKE ? OR lower(a.isi) LIKE ? OR lower(a.lokasi) LIKE ?)");
           const like = `%${q}%`;
@@ -498,11 +535,29 @@ export default {
           "SELECT email, nama, password_hash FROM admin WHERE email = ?"
         ).bind(email).first();
 
-        if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+        let pwValid = false;
+        let needsRehash = false;
+        if (admin) {
+          const r = await verifyPassword(password, admin.password_hash);
+          pwValid = r.valid;
+          needsRehash = r.needsRehash;
+        }
+
+        if (!admin || !pwValid) {
           await env.DB.prepare(
             "INSERT INTO admin_login_fail (email, ts) VALUES (?, ?)"
           ).bind(email, Date.now()).run();
           return json({ error: "Email atau kata sandi admin salah." }, 401);
+        }
+
+        if (needsRehash) {
+          try {
+            const newHash = await hashPasswordNew(password);
+            await env.DB.prepare("UPDATE admin SET password_hash = ? WHERE email = ?")
+              .bind(newHash, admin.email).run();
+          } catch (e) {
+            console.error("Admin rehash error:", e);
+          }
         }
 
         await env.DB.prepare("DELETE FROM admin_login_fail WHERE email = ?").bind(email).run();
