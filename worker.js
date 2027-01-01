@@ -45,6 +45,8 @@ function json(data, status = 200, cacheControl = "no-store") {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": cacheControl,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
     },
   });
 }
@@ -313,6 +315,7 @@ export default {
         }
 
         const response = json({ aspirasi: list, hasMore }, 200, adm ? "no-store" : "public, max-age=30");
+        response.headers.set("vary", "Authorization");
         if (!adm && cacheKey) ctx.waitUntil(cache.put(cacheKey, response.clone()));
         return response;
       }
