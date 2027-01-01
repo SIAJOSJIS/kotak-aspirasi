@@ -489,13 +489,27 @@ export default {
         const password = String(body.password || "");
         if (!email || !password) return json({ error: "Email dan kata sandi wajib diisi." }, 400);
 
+        // Rate limit: max 5 percobaan gagal dalam 5 menit terakhir per email
+        const failRow = await env.DB.prepare(
+          "SELECT COUNT(*) AS c FROM admin_login_fail WHERE email = ? AND ts > ?"
+        ).bind(email, Date.now() - 5 * 60 * 1000).first();
+        if (failRow && failRow.c >= 5) {
+          return json({ error: "Terlalu banyak percobaan masuk. Coba lagi dalam 5 menit." }, 429);
+        }
+
         const admin = await env.DB.prepare(
           "SELECT email, nama, password_hash FROM admin WHERE email = ?"
         ).bind(email).first();
 
         if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+          await env.DB.prepare(
+            "INSERT INTO admin_login_fail (email, ts) VALUES (?, ?)"
+          ).bind(email, Date.now()).run();
           return json({ error: "Email atau kata sandi admin salah." }, 401);
         }
+
+        // Sukses → bersihkan catatan gagal untuk email ini
+        await env.DB.prepare("DELETE FROM admin_login_fail WHERE email = ?").bind(email).run();
 
         const token = crypto.randomUUID();
         const tokenHash = await sha256hex(token);
@@ -639,6 +653,7 @@ export default {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM mahasiswa_session WHERE expires_at < ?").bind(now),
         env.DB.prepare("DELETE FROM admin_session WHERE expires_at < ?").bind(now),
+        env.DB.prepare("DELETE FROM admin_login_fail WHERE ts < ?").bind(now - 24 * 60 * 60 * 1000),
       ]);
       console.log("Cron cleanup session ok:", now);
     } catch (e) {
