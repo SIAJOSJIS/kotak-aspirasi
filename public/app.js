@@ -678,7 +678,7 @@ function makeRoom(name, flCls, extraCls, L, isStatic) {
   if (isStatic) {
     return `<div class="${cls}"><span>${escapeHtml(name)}</span></div>`;
   }
-  return `<button type="button" class="${cls}" onclick="filterByRoom('${escapeHtml(name)}')">
+  return `<button type="button" class="${cls}" data-room="${escapeHtml(name)}" onclick="filterByRoom(this.dataset.room)">
     <span>${escapeHtml(name)}</span>
     ${cnt ? `<span class="cnt">${cnt} aktif</span>` : ""}
   </button>`;
