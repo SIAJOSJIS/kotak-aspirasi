@@ -15,5 +15,11 @@
       "database_name": "kotak-aspirasi",
       "database_id": "2cfa84cb-2368-4531-a38d-e0576d979104"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "FOTO_KV",
+      "id": "76026a2e3dae469f95bb71e23c6fe5b6"
+    }
   ]
 }
