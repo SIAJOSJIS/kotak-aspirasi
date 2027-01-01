@@ -569,12 +569,20 @@ async function loadFeed(opts = {}) {
   const urg = el("fUrg").value;
   const sort = el("fSort").value;
   const q = el("fQ").value.trim();
+
+  if (activeZoneRooms && k !== "1") {
+    activeZoneRooms = null;
+  }
+
   if (k) params.set("kampus", k);
   if (feedStatus) params.set("status", feedStatus);
   if (kat) params.set("kategori", kat);
   if (urg) params.set("urgensi", urg);
   if (sort) params.set("sort", sort);
   if (q) params.set("q", q);
+  if (activeZoneRooms && activeZoneRooms.length && k === "1") {
+    activeZoneRooms.forEach(r => params.append("lokasi", r));
+  }
   params.set("limit", String(FEED_LIMIT));
   params.set("offset", String(feedOffset));
 
@@ -584,12 +592,7 @@ async function loadFeed(opts = {}) {
     const res = await fetch(API + "/aspirasi?" + params.toString());
     if (!res.ok) throw new Error("Gagal memuat aspirasi");
     const data = await res.json();
-    let list = data.aspirasi || [];
-
-    if (activeZoneRooms && activeZoneRooms.length) {
-      const set = new Set(activeZoneRooms);
-      list = list.filter(a => a.kampus === "1" && set.has(a.lokasi));
-    }
+    const list = data.aspirasi || [];
 
     const existingMore = el("feedMoreWrap");
     if (existingMore) existingMore.remove();
