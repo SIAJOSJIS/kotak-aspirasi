@@ -341,14 +341,14 @@ async function pilihFoto() {
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
     let q = 0.8, data = c.toDataURL("image/jpeg", q);
-    while (data.length > 400000 && q > 0.3) data = c.toDataURL("image/jpeg", q -= 0.1);
-    if (data.length > 400000) throw new Error();
+    while (data.length > 800000 && q > 0.4) data = c.toDataURL("image/jpeg", q -= 0.1);
+    if (data.length > 800000) throw new Error();
     fotoData = data;
     el("fotoPreview").src = data;
     el("fotoWrap").classList.remove("hidden");
   } catch (e) {
     hapusFoto();
-    el("kirimErr").textContent = "Foto tidak bisa diproses. Coba foto lain (JPG atau PNG).";
+    el("kirimErr").textContent = "Foto tidak bisa diproses atau terlalu besar. Coba foto lain (JPG atau PNG).";
     el("kirimErr").classList.remove("hidden");
   }
 }
