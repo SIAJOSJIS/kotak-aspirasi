@@ -334,8 +334,8 @@ export default {
         const isi = String(body.isi || "").trim();
         const foto = String(body.foto || "");
 
-        if (foto && (foto.length > 400000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(foto))) {
-          return json({ error: "Foto tidak valid atau terlalu besar." }, 400);
+        if (foto && (foto.length > 1000000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(foto))) {
+          return json({ error: "Foto terlalu besar (maks ~750KB) atau tidak valid." }, 400);
         }
 
         if (!["1", "2", "3"].includes(kampus)) return json({ error: "Pilih Kampus 1, 2, atau 3." }, 400);
@@ -362,17 +362,15 @@ export default {
         for (let attempt = 0; attempt < 5; attempt++) {
           id = makeTicketId(kampus);
 
-          let storedInR2 = false;
-          if (fotoBase64 && env.FOTO_BUCKET) {
+          let storedInKV = false;
+          if (fotoBase64 && env.FOTO_KV) {
             try {
               const bin = atob(fotoBase64);
               const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-              await env.FOTO_BUCKET.put(FOTO_KEY(id), bytes, {
-                httpMetadata: { contentType: "image/jpeg" },
-              });
-              storedInR2 = true;
+              await env.FOTO_KV.put(FOTO_KEY(id), bytes);
+              storedInKV = true;
             } catch (e) {
-              console.error("R2 put error:", e);
+              console.error("KV put error:", e);
             }
           }
 
@@ -384,7 +382,7 @@ export default {
           ];
 
           if (fotoBase64) {
-            const dataCol = storedInR2 ? "" : fotoBase64;
+            const dataCol = storedInKV ? "" : fotoBase64;
             queries.push(env.DB.prepare(
               "INSERT INTO aspirasi_foto (aspirasi_id, data, created_at) VALUES (?, ?, ?)"
             ).bind(id, dataCol, now));
@@ -395,8 +393,8 @@ export default {
             inserted = true;
             break;
           } catch (e) {
-            if (storedInR2) {
-              try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (_) {}
+            if (storedInKV) {
+              try { await env.FOTO_KV.delete(FOTO_KEY(id)); } catch (_) {}
             }
             if (!String(e && e.message || e).includes("UNIQUE")) throw e;
           }
@@ -424,24 +422,24 @@ export default {
         return json({ aspirasi: row });
       }
 
-      // ===== FOTO BUKTI (R2 dulu, fallback D1) =====
+      // ===== FOTO BUKTI (KV dulu, fallback D1) =====
       const fotoMatch = path.match(/^\/api\/aspirasi\/([^/]+)\/foto$/);
       if (fotoMatch && method === "GET") {
         const id = fotoMatch[1];
-        if (env.FOTO_BUCKET) {
+        if (env.FOTO_KV) {
           try {
-            const obj = await env.FOTO_BUCKET.get(FOTO_KEY(id));
-            if (obj) {
-              return new Response(obj.body, {
+            const stream = await env.FOTO_KV.get(FOTO_KEY(id), "stream");
+            if (stream) {
+              return new Response(stream, {
                 headers: {
-                  "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg",
+                  "content-type": "image/jpeg",
                   "x-content-type-options": "nosniff",
                   "cache-control": "no-store",
                 },
               });
             }
           } catch (e) {
-            console.error("R2 get error:", e);
+            console.error("KV get error:", e);
           }
         }
         const row = await env.DB.prepare("SELECT data FROM aspirasi_foto WHERE aspirasi_id = ?")
@@ -455,8 +453,8 @@ export default {
         const adm = await getAdminSession(request, env);
         if (!adm) return json({ error: "Akses admin diperlukan." }, 401);
         const id = fotoMatch[1];
-        if (env.FOTO_BUCKET) {
-          try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (e) {}
+        if (env.FOTO_KV) {
+          try { await env.FOTO_KV.delete(FOTO_KEY(id)); } catch (e) {}
         }
         await env.DB.prepare("DELETE FROM aspirasi_foto WHERE aspirasi_id = ?").bind(id).run();
         return json({ ok: true });
@@ -489,7 +487,6 @@ export default {
         const password = String(body.password || "");
         if (!email || !password) return json({ error: "Email dan kata sandi wajib diisi." }, 400);
 
-        // Rate limit: max 5 percobaan gagal dalam 5 menit terakhir per email
         const failRow = await env.DB.prepare(
           "SELECT COUNT(*) AS c FROM admin_login_fail WHERE email = ? AND ts > ?"
         ).bind(email, Date.now() - 5 * 60 * 1000).first();
@@ -508,7 +505,6 @@ export default {
           return json({ error: "Email atau kata sandi admin salah." }, 401);
         }
 
-        // Sukses → bersihkan catatan gagal untuk email ini
         await env.DB.prepare("DELETE FROM admin_login_fail WHERE email = ?").bind(email).run();
 
         const token = crypto.randomUUID();
@@ -623,8 +619,8 @@ export default {
         const exists = await env.DB.prepare("SELECT id FROM aspirasi WHERE id = ?").bind(id).first();
         if (!exists) return json({ error: "Aspirasi tidak ditemukan." }, 404);
 
-        if (env.FOTO_BUCKET) {
-          try { await env.FOTO_BUCKET.delete(FOTO_KEY(id)); } catch (e) {}
+        if (env.FOTO_KV) {
+          try { await env.FOTO_KV.delete(FOTO_KEY(id)); } catch (e) {}
         }
 
         await env.DB.batch([
