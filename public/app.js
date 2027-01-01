@@ -838,7 +838,7 @@ function filterByZone(idx) {
 let shareInit = false;
 function initShare() {
   const origin = location.origin;
-  const appUrl = origin + "/app.html";
+  const appUrl = origin;
   el("shareAppUrl").value = appUrl;
   el("qrUrl").textContent = appUrl;
   if (!shareInit) {
